@@ -1407,7 +1407,7 @@ function SettingsPanel() {
 }
 
 function AutoTrenderHistoricalData({ autotrenderView, navigateApp, mins, autotrendSettings }) {
-  const [exportStartDate, setExportStartDate] = useState('');
+  const [historicalPeriod, setHistoricalPeriod] = useState('Day');\n  const [exportStartDate, setExportStartDate] = useState('');
   const [exportEndDate, setExportEndDate] = useState('');
   const [exportLoading, setExportLoading] = useState(false);
 
@@ -1566,30 +1566,40 @@ function AutoTrenderHistoricalData({ autotrenderView, navigateApp, mins, autotre
 
   return <section className="historical-viewer">
 
-    <section className="control-panel historical-control-panel">
-      <div className="index-switch historical-index-switch" aria-label="Select historical index">
-        {DEFAULT_INDICES.filter((value, position, values) => values.indexOf(value) === position && !['MIDCPNIFTY', 'BANKEX'].includes(value)).map((item) => <button key={item} type="button" className={selectedIndex === item ? 'selected' : ''} onClick={() => setSelectedIndex(item)}>{item}</button>)}
-      </div>
-
+    <section className="historical-toolbar" aria-label="Historical trading date controls">
+      <button type="button" className="historical-toolbar-refresh" onClick={load} disabled={loading || detailLoading} title="Refresh saved trading dates">{loading ? 'Refreshing…' : '↻ Refresh'}</button>
       <div className="historical-date-control" aria-label="Selected trading date navigation">
-        <button type="button" className="button secondary historical-date-arrow" aria-label="Previous available date (older)" title="Previous available date (older)" disabled={loading || !selected || (result.snapshots || []).findIndex((item) => item.trading_date === selected.trading_date) >= (result.snapshots || []).length - 1} onClick={() => {
-          const dates = result.snapshots || [];
-          const index = dates.findIndex((item) => item.trading_date === selected?.trading_date);
-          if (index >= 0 && dates[index + 1]) openSnapshot(dates[index + 1]);
+        <button type="button" className="historical-date-arrow" aria-label="Previous available date (older)" title="Previous available date (older)" disabled={loading || !selected || (result.snapshots || []).findIndex((item) => item.trading_date === selected.trading_date) >= (result.snapshots || []).length - 1} onClick={() => {
+          const dates = result.snapshots || []; const index = dates.findIndex((item) => item.trading_date === selected?.trading_date); if (index >= 0 && dates[index + 1]) openSnapshot(dates[index + 1]);
         }}>‹</button>
         <div className="historical-selected-date">
           <span className="eyebrow">SELECTED TRADING DATE</span>
           <strong>{selected?.trading_date ? new Date(selected.trading_date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }) : loading ? 'Loading dates…' : 'No saved dates'}</strong>
           {detailLoading && <span className="settings-intro">Loading records…</span>}
         </div>
-        <button type="button" className="button secondary historical-date-arrow" aria-label="Next available date (newer)" title="Next available date (newer)" disabled={loading || !selected || (result.snapshots || []).findIndex((item) => item.trading_date === selected.trading_date) <= 0} onClick={() => {
-          const dates = result.snapshots || [];
-          const index = dates.findIndex((item) => item.trading_date === selected?.trading_date);
-          if (index > 0 && dates[index - 1]) openSnapshot(dates[index - 1]);
+        <button type="button" className="historical-date-arrow" aria-label="Next available date (newer)" title="Next available date (newer)" disabled={loading || !selected || (result.snapshots || []).findIndex((item) => item.trading_date === selected.trading_date) <= 0} onClick={() => {
+          const dates = result.snapshots || []; const index = dates.findIndex((item) => item.trading_date === selected?.trading_date); if (index > 0 && dates[index - 1]) openSnapshot(dates[index - 1]);
         }}>›</button>
       </div>
-      <nav className="kite-tabs autotrender-view-switch" aria-label="AutoTrender sections"><button type="button" className={autotrenderView === 'live' ? 'active' : ''} onClick={() => navigateApp({ autotrenderView: 'live' })}>Live Data</button><button type="button" className={autotrenderView === 'historical' ? 'active' : ''} onClick={() => navigateApp({ autotrenderView: 'historical' })}>Historical Data</button></nav>
+      <div className="historical-period-control" role="group" aria-label="Historical date range">
+        {['Day','Week','Month','Custom'].map((period) => <button type="button" key={period} className={historicalPeriod === period ? 'active' : ''} onClick={() => {
+          setHistoricalPeriod(period);
+          if (period === 'Custom') return;
+          if (!selected?.trading_date) { setStartDate(''); setEndDate(''); return; }
+          const anchor = new Date(selected.trading_date + 'T12:00:00');
+          const end = new Date(anchor); const start = new Date(anchor);
+          if (period === 'Week') start.setDate(start.getDate() - 6);
+          if (period === 'Month') start.setDate(1);
+          const iso = (date) => date.toISOString().slice(0,10);
+          setStartDate(iso(start)); setEndDate(iso(end)); setPage(0);
+        }}>{period}</button>)}
+      </div>
+      {historicalPeriod === 'Custom' && <div className="historical-custom-dates"><label>From<input type="date" value={startDate} onChange={(event) => {setStartDate(event.target.value);setPage(0);}} /></label><label>To<input type="date" value={endDate} min={startDate || undefined} onChange={(event) => {setEndDate(event.target.value);setPage(0);}} /></label></div>}
     </section>
+    <div className="historical-index-switch" aria-label="Select historical index">
+      {DEFAULT_INDICES.filter((value, position, values) => values.indexOf(value) === position && !['MIDCPNIFTY', 'BANKEX'].includes(value)).map((item) => <button key={item} type="button" className={selectedIndex === item ? 'selected' : ''} onClick={() => setSelectedIndex(item)}>{item}</button>)}
+      <nav className="kite-tabs autotrender-view-switch" aria-label="AutoTrender sections"><button type="button" className={autotrenderView === 'live' ? 'active' : ''} onClick={() => navigateApp({ autotrenderView: 'live' })}>Live Data</button><button type="button" className={autotrenderView === 'historical' ? 'active' : ''} onClick={() => navigateApp({ autotrenderView: 'historical' })}>Historical Data</button></nav>
+    </div>
     {error && <div className="error-banner"><strong>Historical data issue</strong><span>{error}</span></div>}
     {detailLoading && <div className="panel historical-payload"><p>Loading selected snapshot…</p></div>}
     {selected && <section className="historical-records-content">
