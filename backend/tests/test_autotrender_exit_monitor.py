@@ -100,9 +100,18 @@ def test_missing_call_put_does_not_increment_or_replace_baseline():
     assert tr["autotrend_exit_monitor"]["counters"]["call_put_strength_diff"] == 2
 
 
-def test_immediate_signal_mismatch_exits_without_waiting_for_counters():
-    tr = trade("BUY")
-    assert apply(tr, row(0, vwap="BUY", option="SELL")) == "AUTOTRENDER_DIRECTIONAL_SIGNAL_MISMATCH"
+def test_vwap_and_option_signal_changes_do_not_trigger_exits():
+    cases = [
+        ("BUY", "BUY", "SELL"),
+        ("BUY", "SELL", "BUY"),
+        ("BUY", "SELL", "SELL"),
+        ("SELL", "SELL", "BUY"),
+        ("SELL", "BUY", "SELL"),
+        ("SELL", "BUY", "BUY"),
+    ]
+    for direction, vwap, option in cases:
+        tr = trade(direction)
+        assert apply(tr, row(0, vwap=vwap, option=option)) is None
 
 
 def test_price_vwap_is_not_an_exit_input():
