@@ -37,12 +37,6 @@ def _number(value: Any) -> float | None:
     return result if math.isfinite(result) else None
 
 
-def _signal(value: Any) -> str:
-    if isinstance(value, dict):
-        value = value.get("value", value.get("type", value.get("signal", "")))
-    return str(value or "").strip().upper()
-
-
 def _entry_direction(trade: dict[str, Any]) -> str | None:
     snapshot = trade.get("entry_signal_snapshot")
     if isinstance(snapshot, dict):
@@ -73,7 +67,7 @@ def _row_value(row: dict[str, Any], *keys: str) -> Any:
     return None
 
 
-def _reading(row: dict[str, Any], direction: str, now: datetime) -> dict[str, Any] | None:
+def _reading(row: dict[str, Any], now: datetime) -> dict[str, Any] | None:
     timestamp = autotrender_paper_trade_worker.parse_signal_timestamp(row)
     if timestamp is None:
         return None
@@ -84,9 +78,6 @@ def _reading(row: dict[str, Any], direction: str, now: datetime) -> dict[str, An
     call = _number(_row_value(row, "call", "Call", "callStrength", "call_strength"))
     put = _number(_row_value(row, "put", "Put", "putStrength", "put_strength"))
     pcr = _number(_row_value(row, "pcr", "PCR", "Pcr"))
-    vwap_signal = _signal(_row_value(row, "vWapSignal", "vwapSignal", "VWAP Signal"))
-    option_signal = _signal(_row_value(row, "optionSignal", "Option Signal"))
-
     # This is the UI's Call-Put Strength Diff column, not the raw Diff column.
     # Preserve its displayed sign: Call% - Put%.
     if call is None or put is None or call + put <= 0:
@@ -100,8 +91,6 @@ def _reading(row: dict[str, Any], direction: str, now: datetime) -> dict[str, An
         "timestamp": timestamp.isoformat(),
         "call_put_strength_diff": call_put_strength_diff,
         "pcr": pcr,
-        "vwap_signal": vwap_signal,
-        "option_signal": option_signal,
     }
 
 
@@ -109,7 +98,7 @@ def _evaluate_trade(trade: dict[str, Any], row: dict[str, Any], now: datetime) -
     direction = _entry_direction(trade)
     if direction not in {"BUY", "SELL"}:
         return {}, None
-    reading = _reading(row, direction, now)
+    reading = _reading(row, now)
     if reading is None:
         return {}, None
 
@@ -129,15 +118,7 @@ def _evaluate_trade(trade: dict[str, Any], row: dict[str, Any], now: datetime) -
     counters["call_put_strength_diff"] = int(counters.get("call_put_strength_diff") or 0)
     counters["pcr"] = int(counters.get("pcr") or 0)
 
-    vwap_signal = reading["vwap_signal"]
-    option_signal = reading["option_signal"]
     reason = None
-    if vwap_signal in {"BUY", "SELL"} and option_signal in {"BUY", "SELL"} and vwap_signal != option_signal:
-        reason = "AUTOTRENDER_DIRECTIONAL_SIGNAL_MISMATCH"
-    elif vwap_signal in {"BUY", "SELL"} and vwap_signal != direction:
-        reason = "AUTOTRENDER_VWAP_SIGNAL_REVERSAL"
-    elif option_signal in {"BUY", "SELL"} and option_signal != direction:
-        reason = "AUTOTRENDER_OPTION_SIGNAL_REVERSAL"
 
     previous_strength_diff = _number(previous.get("call_put_strength_diff"))
     current_strength_diff = reading["call_put_strength_diff"]
