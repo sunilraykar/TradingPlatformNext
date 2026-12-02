@@ -311,7 +311,10 @@ class AutoTrenderAuth:
             return response
 
     def is_authenticated(self) -> bool:
-        return bool(self.authenticated and self._validate_session())
+        # Status checks share the same lifecycle lock as login, cookie restoration,
+        # validation, and API requests. A status poll must not race cookie mutation.
+        with self._lock:
+            return bool(self.authenticated and self._validate_session())
 
     def _validate_session(self) -> bool:
         """Validate the saved cookie against sequential AutoTrender API fallbacks."""
