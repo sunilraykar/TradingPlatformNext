@@ -244,10 +244,21 @@ export default function TradeTerminal({ onUnderlyingSelect }) {
   useEffect(() => {
     // REST provides the initial history. The WebSocket sends a complete snapshot
     // on connect/reconnect and incremental lifecycle/quote events while connected.
-    refresh();
     let socket;
     let reconnectTimer;
     let disposed = false;
+    let snapshotInFlight = false;
+    const syncSnapshot = async () => {
+      if (snapshotInFlight || disposed) return;
+      snapshotInFlight = true;
+      try {
+        await refresh();
+      } finally {
+        snapshotInFlight = false;
+      }
+    };
+    syncSnapshot();
+
     const connect = () => {
       if (disposed) return;
       socket = new WebSocket(`${WS_API}/api/v1/trades/stream`);
@@ -271,7 +282,11 @@ export default function TradeTerminal({ onUnderlyingSelect }) {
         }
       };
       socket.onclose = () => {
-        if (!disposed) reconnectTimer = window.setTimeout(connect, 1500);
+        if (disposed) return;
+        // Keep the terminal current during a WebSocket outage; reconnect then
+        // supplies another authoritative snapshot before live events resume.
+        syncSnapshot();
+        reconnectTimer = window.setTimeout(connect, 1500);
       };
       socket.onerror = () => socket.close();
     };
