@@ -161,6 +161,9 @@ async def lifespan(application: FastAPI):
     application.state.apiplatform_client = apiplatform_client
     if not hasattr(application.state, "autotrender_auth"):
         application.state.autotrender_auth = AutoTrenderAuth()
+    # The API, market-data cache, snapshot scheduler, and signal worker must all
+    # use this one auth/session owner. Never let a worker create its own instance.
+    autotrender_paper_trade_worker.configure_auth(application.state.autotrender_auth)
     if not hasattr(application.state, "autotrender_cache"):
         application.state.autotrender_cache = AutoTrenderCache(application.state.autotrender_auth)
     trade_terminal.hydrate_cache()
