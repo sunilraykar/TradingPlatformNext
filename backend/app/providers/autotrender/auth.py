@@ -49,6 +49,12 @@ class AutoTrenderAuth:
         self.authenticated = False
         self._last_validation_all_rejected = False
         self._lock = RLock()
+        self._instance_id = f"{os.getpid()}-{id(self):x}"
+        logger.info(
+            "AutoTrender auth instance created: instance_id=%s session_file=%s",
+            self._instance_id,
+            SESSION_FILE,
+        )
 
     def login(self) -> dict[str, object]:
         with self._lock:
@@ -216,14 +222,14 @@ class AutoTrenderAuth:
                         logger.debug("Browser cleanup failed: %s", exc)
 
     @staticmethod
-    def _response_rejects_session(response) -> bool:
-        """Identify explicit upstream authentication failures, including JSON errors."""
+    def _session_rejection_reason(response) -> str | None:
+        """Return the exact classifier rule that considers a response unauthenticated."""
         if response.status_code in (401, 403, 419, 440):
-            return True
+            return f"http_status_{response.status_code}"
 
         content_type = response.headers.get("Content-Type", "").lower()
         if "text/html" in content_type:
-            return True
+            return "html_content_type"
 
         # AutoTrender can return an application-level rejection in a successful
         # HTTP response. Do not mistake that payload for an authenticated session.
@@ -240,11 +246,19 @@ class AutoTrenderAuth:
                 "unauthorized", "not authenticated", "authentication required",
                 "login required", "invalid token",
             )
-            if any(term in message for term in rejection_terms):
-                return True
+            matched_terms = [term for term in rejection_terms if term in message]
+            if matched_terms:
+                return "json_auth_message:" + ",".join(matched_terms)
 
         response_url = str(getattr(response, "url", "")).lower()
-        return "/login" in response_url
+        if "/login" in response_url:
+            return "final_url_contains_login"
+        return None
+
+    @staticmethod
+    def _response_rejects_session(response) -> bool:
+        """Identify explicit upstream authentication failures, including JSON errors."""
+        return AutoTrenderAuth._session_rejection_reason(response) is not None
 
     def get(self, endpoint: str, **kwargs):
         """Fetch an API endpoint, clearing rejected cookies and retrying login once."""
@@ -269,8 +283,21 @@ class AutoTrenderAuth:
 
             kwargs.setdefault("timeout", 30)
             response = self.session.get(url, **kwargs)
-            if self._response_rejects_session(response):
-                logger.warning("AutoTrender rejected the session; clearing cookie and logging in again")
+            rejection_reason = self._session_rejection_reason(response)
+            if rejection_reason:
+                logger.warning(
+                    "AutoTrender rejected the session; clearing cookie and logging in again: "
+                    "instance_id=%s pid=%s endpoint=%s status=%s content_type=%s "
+                    "final_url=%s reason=%s response_excerpt=%r",
+                    self._instance_id,
+                    os.getpid(),
+                    endpoint,
+                    response.status_code,
+                    response.headers.get("Content-Type", ""),
+                    getattr(response, "url", ""),
+                    rejection_reason,
+                    _safe_response_excerpt(response),
+                )
                 self.clear_saved_cookie()
                 self.login()
                 response = self.session.get(url, **kwargs)
