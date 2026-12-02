@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 from datetime import datetime, time
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
@@ -15,6 +16,8 @@ from app.providers.kite.client import KiteOrderRejectedError, KiteProviderError
 from app.providers.kite.registry import get_kite_provider
 from app.services import live_market_data, trade_terminal, trade_terminal_stream
 from app.services.live_quotes import live_quotes
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/trades", tags=["trade terminal"])
 
@@ -362,11 +365,37 @@ async def trade_terminal_stream_socket(websocket: WebSocket) -> None:
             allowed_origins.add(settings.app_public_url.rstrip("/"))
         origin = websocket.headers.get("origin")
         if origin and origin.rstrip("/") not in allowed_origins:
+            logger.warning(
+                "Trade terminal WebSocket rejected: reason=origin_not_allowed origin=%r allowed_origins=%s",
+                origin,
+                sorted(allowed_origins),
+            )
             await websocket.close(code=4403, reason="WebSocket origin is not allowed")
             return
-        if not get_websocket_user(websocket.cookies):
+
+        session_cookie = websocket.cookies.get(settings.session_cookie_name)
+        if not session_cookie:
+            logger.warning(
+                "Trade terminal WebSocket rejected: reason=session_cookie_missing origin=%r cookie_names=%s",
+                origin,
+                sorted(websocket.cookies.keys()),
+            )
             await websocket.close(code=4401, reason="Application login required")
             return
+
+        user = get_websocket_user(websocket.cookies)
+        if not user:
+            logger.warning(
+                "Trade terminal WebSocket rejected: reason=session_invalid origin=%r session_cookie_present=true",
+                origin,
+            )
+            await websocket.close(code=4401, reason="Application login required")
+            return
+        logger.info(
+            "Trade terminal WebSocket authenticated: origin=%r user_id=%s",
+            origin,
+            user.get("user_id", "unknown"),
+        )
     await trade_terminal_stream.connect(websocket)
     try:
         # Reconcile cached ticks before taking the snapshot, so stale trade rows cannot
