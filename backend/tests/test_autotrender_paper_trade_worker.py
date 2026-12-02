@@ -162,3 +162,60 @@ def test_spot_price_accepts_nested_and_formatted_values():
     assert _spot_price({"price": {"value": "25,100"}}) == 25100
     assert _spot_price({"price": "0", "ltp": "24,900"}) == 24900
     assert _spot_price({"price": -1}) is None
+
+
+
+def test_configure_auth_injects_the_application_owned_instance(monkeypatch):
+    from unittest.mock import MagicMock
+
+    shared_auth = MagicMock()
+    monkeypatch.setattr(worker, "_AUTH", None)
+
+    worker.configure_auth(shared_auth)
+
+    assert worker._AUTH is shared_auth
+
+
+def test_fetch_intraday_uses_injected_auth_without_constructing_another_instance(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    shared_auth = MagicMock()
+    response = SimpleNamespace(
+        status_code=200,
+        headers={"Content-Type": "application/json"},
+        ok=True,
+        json=lambda: {"data": [{"call": 70, "put": 30}]},
+    )
+    shared_auth.get.return_value = response
+    monkeypatch.setattr(worker, "_AUTH", None)
+    monkeypatch.setattr(worker, "AutoTrenderAuth", MagicMock(side_effect=AssertionError(
+        "worker must not construct an independent AutoTrenderAuth"
+    )))
+
+    worker.configure_auth(shared_auth)
+    result = worker._fetch_intraday("NIFTY")
+
+    assert result == {"data": [{"call": 70, "put": 30}]}
+    shared_auth.get.assert_called_once_with(
+        "/api/derivatives/intra-day",
+        params={"category": "Nifty", "mins": 5},
+        timeout=8,
+    )
+
+
+def test_fetch_intraday_fails_closed_when_shared_auth_was_not_injected(monkeypatch):
+    from unittest.mock import MagicMock
+
+    monkeypatch.setattr(worker, "_AUTH", None)
+    auth_constructor = MagicMock()
+    monkeypatch.setattr(worker, "AutoTrenderAuth", auth_constructor)
+
+    try:
+        worker._fetch_intraday("NIFTY")
+    except RuntimeError as exc:
+        assert "shared AutoTrenderAuth instance" in str(exc)
+    else:
+        raise AssertionError("Expected missing shared auth to fail closed")
+
+    auth_constructor.assert_not_called()
