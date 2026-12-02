@@ -553,7 +553,9 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
       if (requestId === chainRequestId.current) setError(e.message || 'Unable to fetch option-chain data.');
     } finally {
       chainFetchBusy.current = false;
-      if (requestId === chainRequestId.current && showLoading) setLoading(false);
+      // A stale request can be invalidated when symbol/expiry changes. It is
+      // still the only in-flight chain request, so always release its spinner.
+      if (showLoading) setLoading(false);
     }
   }, [symbol, expiry, lotSize]);
 
