@@ -61,6 +61,28 @@ _UPSTREAM_COOLDOWN_SECONDS = (60, 120, 300)
 _ENTRY_CONDITION_LOG_TABLE_READY = False
 
 
+def configure_auth(auth: AutoTrenderAuth) -> None:
+    """Inject the FastAPI-owned AutoTrender auth instance into the worker.
+
+    The worker must never construct its own auth provider: API routes, caches,
+    snapshots, and background jobs all share the same cookie/session lifecycle.
+    """
+    global _AUTH
+    if auth is None:
+        raise ValueError("autotrender_shared_auth_required")
+    if _AUTH is not None and _AUTH is not auth:
+        logger.warning(
+            "Replacing AutoTrender worker auth reference; old_instance_id=%s new_instance_id=%s",
+            getattr(_AUTH, "_instance_id", "unknown"),
+            getattr(auth, "_instance_id", "unknown"),
+        )
+    _AUTH = auth
+    logger.info(
+        "AutoTrender worker configured with shared auth instance_id=%s",
+        getattr(auth, "_instance_id", "unknown"),
+    )
+
+
 def _log_entry_condition(
     *,
     index: str | None,
@@ -314,10 +336,12 @@ def _entry_window(now: datetime, settings: dict[str, Any]) -> tuple[bool, str]:
 
 
 def _fetch_intraday(index: str) -> dict[str, Any] | None:
-    """Fetch one index snapshot; HTTP 204 is a normal no-data response."""
-    global _AUTH
+    """Fetch one index snapshot through the FastAPI-owned shared auth instance."""
     if _AUTH is None:
-        _AUTH = AutoTrenderAuth()
+        raise RuntimeError(
+            "AutoTrender worker auth is not configured; application startup must inject "
+            "the shared AutoTrenderAuth instance before the scheduler starts."
+        )
     response = _AUTH.get(
         "/api/derivatives/intra-day",
         params={"category": INDEX_CATEGORIES[index], "mins": 5},
