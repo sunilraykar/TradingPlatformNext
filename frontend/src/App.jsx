@@ -341,7 +341,6 @@ function AutoTrenderActiveTrades({ underlyings, selectedDate = null, splitLists 
     let syncInFlight = false;
     let socket;
     let reconnectTimer;
-    let quoteSyncTimer;
 
     const selectedUnderlyings = underlyingKey ? underlyingKey.split('|') : [];
     const filterTrades = (items) => {
@@ -431,15 +430,9 @@ function AutoTrenderActiveTrades({ underlyings, selectedDate = null, splitLists 
     loadSnapshot();
     connect();
 
-    // Match Trade Terminal's two-second REST cache reconciliation as a safety net.
-    quoteSyncTimer = window.setInterval(() => {
-      if (document.visibilityState !== 'hidden') loadSnapshot(false);
-    }, 2000);
-
     return () => {
       cancelled = true;
       if (reconnectTimer) window.clearTimeout(reconnectTimer);
-      if (quoteSyncTimer) window.clearInterval(quoteSyncTimer);
       if (socket) {
         socket.onclose = null;
         socket.close();
