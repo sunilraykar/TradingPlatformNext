@@ -214,6 +214,8 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
   const chainRequestId = useRef(0);
   const chainFetchBusy = useRef(false);
   const metadataRequestId = useRef(0);
+  const quoteRequestId = useRef(0);
+  const quoteFetchBusy = useRef(false);
   const [orderDraft, setOrderDraft] = useState(null);
   const [instrumentMode, setInstrumentMode] = useState('CASH');
   const [futuresLoading, setFuturesLoading] = useState(false);
@@ -556,6 +558,9 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
   }, [symbol, expiry, lotSize]);
 
   const refreshQuotes = useCallback(async () => {
+    // This endpoint reads the Kite WebSocket cache. Do not stack overlapping
+    // browser polls or spend requests while the Option Chain tab is backgrounded.
+    if (quoteFetchBusy.current || document.visibilityState === 'hidden') return;
     const tokens = instruments.map((item) => item.instrument_token);
     if (spotToken) tokens.push(spotToken);
     if (futureToken) tokens.push(futureToken);
@@ -564,11 +569,18 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
     if (!tokens.length) return;
     const query = new URLSearchParams();
     Array.from(new Set(tokens)).forEach((token) => query.append('instrument_tokens', String(token)));
+    const requestId = ++quoteRequestId.current;
+    quoteFetchBusy.current = true;
     try {
       const response = await request('/apiplatform/option-chain/live-quotes?' + query.toString());
+      if (requestId !== quoteRequestId.current) return;
       setQuotes(response.quotes || {});
       setFeedConnected(Boolean(response.connected));
-    } catch { setFeedConnected(false); }
+    } catch {
+      if (requestId === quoteRequestId.current) setFeedConnected(false);
+    } finally {
+      quoteFetchBusy.current = false;
+    }
   }, [instruments, spotToken, futureToken, orderDraft?.optionContract?.instrument_token, orderDraft?.futuresContract?.instrument_token]);
 
   const login = async () => {
@@ -602,14 +614,24 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
   useEffect(() => {
     if (!auth.authenticated || !expiry) return undefined;
     loadChain();
-    const timer = window.setInterval(() => loadChain(false), 2000);
-    return () => window.clearInterval(timer);
-  }, [auth.authenticated, expiry, loadChain, priceMode]);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'hidden') loadChain(false);
+    }, 2000);
+    return () => {
+      window.clearInterval(timer);
+      // Ignore an in-flight response for a symbol/expiry that is no longer selected.
+      chainRequestId.current += 1;
+    };
+  }, [auth.authenticated, expiry, loadChain]);
   useEffect(() => {
     if (!instruments.length && !spotToken) return undefined;
     refreshQuotes();
     const timer = window.setInterval(refreshQuotes, 1000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      // Prevent a slower response for the previous contract set replacing newer quotes.
+      quoteRequestId.current += 1;
+    };
   }, [refreshQuotes]);
 
   useEffect(() => {
