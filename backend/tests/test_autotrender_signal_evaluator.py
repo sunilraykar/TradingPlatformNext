@@ -74,16 +74,16 @@ def test_negative_strength_components_are_evaluated_by_absolute_magnitude():
     assert result.eligible
     assert result.direction == "BUY"
     assert result.strength_difference == 100
-    assert result.entry_signal_snapshot["call_strength_percentage"] == 133.33333333333334
-    assert result.entry_signal_snapshot["put_strength_percentage"] == 33.333333333333336
+    assert round(result.entry_signal_snapshot["call_strength_percentage"], 6) == 133.333333
+    assert round(result.entry_signal_snapshot["put_strength_percentage"], 6) == 33.333333
     assert result.entry_signal_snapshot["signed_strength_difference"] == 100
 
 
 def test_negative_call_strength_is_also_normalized_to_absolute_magnitude():
     result = evaluate_signal(row(call=-20, put=80, pcr=1.2))
     assert result.eligible
-    assert result.entry_signal_snapshot["call_strength_percentage"] == 33.333333333333336
-    assert result.entry_signal_snapshot["put_strength_percentage"] == 133.33333333333334
+    assert round(result.entry_signal_snapshot["call_strength_percentage"], 6) == 33.333333
+    assert round(result.entry_signal_snapshot["put_strength_percentage"], 6) == 133.333333
     assert result.entry_signal_snapshot["signed_strength_difference"] == -100
 
 
