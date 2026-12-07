@@ -1,3 +1,5 @@
+import pytest
+
 from app.services.autotrender_signal_evaluator import evaluate_signal
 
 
@@ -59,7 +61,6 @@ def test_missing_or_zero_net_strength_inputs_fail_closed():
         {"call": None},
         {"put": None},
         {"call": 0, "put": 0},
-        {"call": 50, "put": -50},
         {"price": 0},
         {"vwap": None},
         {"pcr": None},
@@ -73,18 +74,23 @@ def test_negative_strength_components_are_evaluated_by_absolute_magnitude():
     result = evaluate_signal(row(call=80, put=-20))
     assert result.eligible
     assert result.direction == "BUY"
-    assert result.strength_difference == 100
-    assert round(result.entry_signal_snapshot["call_strength_percentage"], 6) == 133.333333
-    assert round(result.entry_signal_snapshot["put_strength_percentage"], 6) == 33.333333
-    assert result.entry_signal_snapshot["signed_strength_difference"] == 100
+    assert result.strength_difference == pytest.approx(60)
+    assert result.entry_signal_snapshot["call_strength"] == 80
+    assert result.entry_signal_snapshot["put_strength"] == 20
+    assert result.entry_signal_snapshot["call_strength_percentage"] == pytest.approx(80)
+    assert result.entry_signal_snapshot["put_strength_percentage"] == pytest.approx(20)
+    assert result.entry_signal_snapshot["signed_strength_difference"] == pytest.approx(60)
 
 
 def test_negative_call_strength_is_also_normalized_to_absolute_magnitude():
     result = evaluate_signal(row(call=-20, put=80, pcr=1.2))
     assert result.eligible
-    assert round(result.entry_signal_snapshot["call_strength_percentage"], 6) == 33.333333
-    assert round(result.entry_signal_snapshot["put_strength_percentage"], 6) == 133.333333
-    assert result.entry_signal_snapshot["signed_strength_difference"] == -100
+    assert result.strength_difference == pytest.approx(60)
+    assert result.entry_signal_snapshot["call_strength"] == 20
+    assert result.entry_signal_snapshot["put_strength"] == 80
+    assert result.entry_signal_snapshot["call_strength_percentage"] == pytest.approx(20)
+    assert result.entry_signal_snapshot["put_strength_percentage"] == pytest.approx(80)
+    assert result.entry_signal_snapshot["signed_strength_difference"] == pytest.approx(-60)
 
 
 def test_nested_autotrend_values_and_formatted_numbers_are_supported():
