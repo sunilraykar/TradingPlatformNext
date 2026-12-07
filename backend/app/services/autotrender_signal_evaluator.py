@@ -66,16 +66,18 @@ def evaluate_signal(
     vwap_signal = _signal(row.get("vWapSignal", row.get("vwapSignal", row.get("VWAP Signal"))))
     option_signal = _signal(row.get("optionSignal", row.get("Option Signal")))
 
-    if call is None or put is None or call + put == 0:
+    if call is None or put is None or abs(call) + abs(put) == 0:
         return Evaluation(False, None, "INVALID_STRENGTH")
     if price is None or vwap is None or price <= 0 or vwap <= 0:
         return Evaluation(False, None, "INVALID_PRICE_OR_VWAP")
 
-    # AutoTrender strength components may be negative. The trading rule uses
-    # their magnitudes, while retaining the signed Call-minus-Put difference.
+    # AutoTrender strength components may be negative. Normalize each raw
+    # component first, then calculate percentages from the positive magnitudes.
+    call = abs(call)
+    put = abs(put)
     total = call + put
-    call_pct = abs(call / total * 100)
-    put_pct = abs(put / total * 100)
+    call_pct = call / total * 100
+    put_pct = put / total * 100
     signed_strength_difference = call_pct - put_pct
     strength_difference = abs(signed_strength_difference)
     strength_threshold = abs(call_put_strength_diff)
