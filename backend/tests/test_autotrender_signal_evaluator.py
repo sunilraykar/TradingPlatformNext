@@ -54,12 +54,12 @@ def test_pcr_threshold_is_strict():
     assert result.reason == "PCR_DIRECTION_CONDITION_FAILED"
 
 
-def test_missing_or_invalid_inputs_fail_closed():
+def test_missing_or_zero_net_strength_inputs_fail_closed():
     for overrides in (
         {"call": None},
-        {"call": -1},
-        {"put": -1},
+        {"put": None},
         {"call": 0, "put": 0},
+        {"call": 50, "put": -50},
         {"price": 0},
         {"vwap": None},
         {"pcr": None},
@@ -67,6 +67,24 @@ def test_missing_or_invalid_inputs_fail_closed():
     ):
         result = evaluate_signal(row(**overrides))
         assert not result.eligible, overrides
+
+
+def test_negative_strength_components_are_evaluated_by_absolute_magnitude():
+    result = evaluate_signal(row(call=80, put=-20))
+    assert result.eligible
+    assert result.direction == "BUY"
+    assert result.strength_difference == 100
+    assert result.entry_signal_snapshot["call_strength_percentage"] == 133.33333333333334
+    assert result.entry_signal_snapshot["put_strength_percentage"] == 33.333333333333336
+    assert result.entry_signal_snapshot["signed_strength_difference"] == 100
+
+
+def test_negative_call_strength_is_also_normalized_to_absolute_magnitude():
+    result = evaluate_signal(row(call=-20, put=80, pcr=1.2))
+    assert result.eligible
+    assert result.entry_signal_snapshot["call_strength_percentage"] == 33.333333333333336
+    assert result.entry_signal_snapshot["put_strength_percentage"] == 133.33333333333334
+    assert result.entry_signal_snapshot["signed_strength_difference"] == -100
 
 
 def test_nested_autotrend_values_and_formatted_numbers_are_supported():
