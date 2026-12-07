@@ -116,8 +116,8 @@ function buildIntradayRows(rows, settings = {}) {
     const call = numericValue(row.call);
     const put = numericValue(row.put);
     const total = call !== null && put !== null ? call + put : null;
-    const callStrength = total !== null && total > 0 ? (call / total) * 100 : null;
-    const putStrength = total !== null && total > 0 ? (put / total) * 100 : null;
+    const callStrength = total !== null && total !== 0 ? Math.abs((call / total) * 100) : null;
+    const putStrength = total !== null && total !== 0 ? Math.abs((put / total) * 100) : null;
     // Positive difference means call strength is higher. Both directions use
     // the absolute configured threshold; VWAP/Option signals distinguish direction.
     const strengthDiff = callStrength !== null && putStrength !== null ? callStrength - putStrength : null;
