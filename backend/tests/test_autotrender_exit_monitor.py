@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from app.services.autotrender_exit_monitor import (
@@ -30,8 +30,9 @@ def row(minute, *, call="60", put="40", pcr="1.5", vwap="BUY", option="BUY"):
     }
 
 
-def apply(tr, source_row, settings=None):
-    updates, reason = _evaluate_trade(tr, source_row, NOW, settings)
+def apply(tr, source_row, settings=None, now=None):
+    evaluation_time = now or (datetime.fromisoformat(source_row["timestamp"]) + timedelta(seconds=10))
+    updates, reason = _evaluate_trade(tr, source_row, evaluation_time, settings)
     if updates:
         tr.update(updates)
     return reason
@@ -119,7 +120,10 @@ def test_duplicate_timestamp_is_ignored():
     apply(tr, row(0, call="40", put="60"))
     apply(tr, row(3, call="45", put="55"))
     before = tr["autotrend_exit_monitor"]
-    updates, reason = _evaluate_trade(tr, row(3, call="50", put="50"), NOW)
+    duplicate = row(3, call="50", put="50")
+    updates, reason = _evaluate_trade(
+        tr, duplicate, datetime.fromisoformat(duplicate["timestamp"]) + timedelta(seconds=10)
+    )
     assert updates == {}
     assert reason is None
     assert tr["autotrend_exit_monitor"] == before
