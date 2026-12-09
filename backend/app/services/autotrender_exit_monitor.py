@@ -325,16 +325,18 @@ def run_cycle(now: datetime | None = None) -> dict[str, Any]:
                     continue
                 working = dict(latest)
                 trigger_reason = None
+                trade_processed = False
                 for row in rows:
                     updates, reason = _evaluate_trade(working, row, current, exit_settings)
                     if not updates:
                         continue
                     checked += 1
+                    trade_processed = True
                     working.update(updates)
                     if reason:
                         trigger_reason = reason
                         break
-                if checked == 0 or not isinstance(working.get("autotrend_exit_monitor"), dict):
+                if not trade_processed or not isinstance(working.get("autotrend_exit_monitor"), dict):
                     continue
                 monitor_updates = {"autotrend_exit_monitor": working["autotrend_exit_monitor"]}
                 trade_id = str(latest["trade_id"])
