@@ -72,7 +72,7 @@ def test_small_favourable_dominance_movement_within_tolerance_does_not_reset():
     }
     apply(tr, row(0, call="40", put="60"), settings)
     apply(tr, row(3, call="45", put="55"), settings)
-    apply(tr, row(6, call="49.9", put="50.1"), settings)
+    apply(tr, row(6, call="44.9", put="55.1"), settings)
     assert tr["autotrend_exit_monitor"]["counters"]["call_put_strength_diff"] == 1
 
 
@@ -180,7 +180,8 @@ def test_stale_readings_are_rejected_using_configured_age():
         "max_reading_age_seconds": 60,
         "favourable_tolerance": 0.5,
     }
-    assert apply(tr, row(0), settings) is None
+    stale_now = datetime.fromisoformat(row(0)["timestamp"]) + timedelta(seconds=61)
+    assert apply(tr, row(0), settings, now=stale_now) is None
     assert "autotrend_exit_monitor" not in tr
 
 
