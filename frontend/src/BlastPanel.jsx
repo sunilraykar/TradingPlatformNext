@@ -75,9 +75,6 @@ function BlastPanel() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-          <span className="blast-fetch-meta">
-            {error ? 'Refresh issue · showing latest available data' : fetchedAt ? 'Updated ' + fetchedAt.toLocaleTimeString('en-IN') + ' · auto-refresh 5s' : loading ? 'Fetching today’s records…' : 'Auto-refresh 5s'}
-          </span>
           <button type="button" className="blast-refresh" onClick={refresh} disabled={loading}>
             {loading ? 'Loading…' : '↻ Refresh'}
           </button>
