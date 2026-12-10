@@ -10,7 +10,10 @@ from fastapi.responses import JSONResponse
 
 from app.api.account import router as account_router
 from app.api.apiplatform_auth import router as apiplatform_auth_router
-from app.api.apiplatform_blast import router as apiplatform_blast_router
+from app.api.apiplatform_blast import (
+    router as apiplatform_blast_router,
+    run_idaddy_blast_refresh_scheduler,
+)
 from app.api.apiplatform_option_chain import router as apiplatform_option_chain_router
 from app.api.apiplatform_swing import router as apiplatform_swing_router
 from app.api.auth import router as auth_router
@@ -201,6 +204,7 @@ async def lifespan(application: FastAPI):
     apiplatform_symbol_master_task = asyncio.create_task(
         run_startup_symbol_master_refresh(apiplatform_client)
     )
+    idaddy_blast_refresh_task = asyncio.create_task(run_idaddy_blast_refresh_scheduler())
     try:
         yield
     finally:
@@ -209,7 +213,8 @@ async def lifespan(application: FastAPI):
             reset_task, trade_task, instrument_task, auto_exit_task, paper_market_close_task,
             autotrender_worker_task, autotrender_kite_execution_task, autotrender_exit_monitor_task,
             autotrender_snapshot_task, telegram_dispatch_task,
-            notification_schedule_task, kite_trade_notification_task, portfolio_snapshot_task, apiplatform_symbol_master_task,
+            notification_schedule_task, kite_trade_notification_task, portfolio_snapshot_task,
+            apiplatform_symbol_master_task, idaddy_blast_refresh_task,
         )
         for task in tasks:
             task.cancel()
