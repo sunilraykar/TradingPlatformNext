@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import threading
 from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -17,6 +19,15 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/apiplatform/blast", tags=["APIPLATFORM Blast"])
 IST = ZoneInfo("Asia/Kolkata")
 NEAREST_ENTRY_THRESHOLD_PERCENT = 0.02
+BLAST_REFRESH_INTERVAL_SECONDS = 5
+_cache_lock = threading.Lock()
+_blast_cache: dict[str, Any] = {
+    "fetch_date": None,
+    "records": [],
+    "count": 0,
+    "updated_at": None,
+    "last_error": None,
+}
 
 
 def _number(value: Any) -> float | None:
@@ -56,40 +67,47 @@ def _filtered_records(payload: Any) -> list[dict[str, Any]]:
     ]
 
 
-@router.get("/today")
-def idaddy_blast_today() -> dict[str, Any]:
-    """Fetch only today's IDaddy Blast report and return nearest-entry records."""
+def refresh_idaddy_blast_cache() -> None:
+    """Fetch and filter today's report, updating the shared backend cache."""
     fetch_date = datetime.now(IST).date().isoformat()
-    try:
-        response = get_apiplatform_client().get(
-            "/reports/idaddy-blast",
-            params={"fetchDate": fetch_date},
-        )
-        payload = response.json()
-    except (APIPLATFORMClientError, APIPLATFORMAuthError) as exc:
-        logger.warning("APIPLATFORM IDaddy Blast request failed: %s", exc)
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail="APIPLATFORM IDaddy Blast endpoint returned invalid JSON.",
-        ) from exc
-    except Exception as exc:
-        logger.exception("Unexpected APIPLATFORM IDaddy Blast request failure")
-        raise HTTPException(
-            status_code=502,
-            detail="Unable to fetch APIPLATFORM IDaddy Blast data.",
-        ) from exc
-
+    response = get_apiplatform_client().get(
+        "/reports/idaddy-blast",
+        params={"fetchDate": fetch_date},
+    )
+    payload = response.json()
     if not isinstance(payload, list):
-        raise HTTPException(
-            status_code=502,
-            detail="APIPLATFORM IDaddy Blast endpoint returned an unexpected payload.",
-        )
+        raise ValueError("APIPLATFORM IDaddy Blast endpoint returned an unexpected payload.")
 
     records = _filtered_records(payload)
-    return {
+    snapshot = {
         "fetch_date": fetch_date,
         "records": records,
         "count": len(records),
+        "updated_at": datetime.now(IST).isoformat(),
+        "last_error": None,
     }
+    with _cache_lock:
+        _blast_cache.update(snapshot)
+
+
+async def run_idaddy_blast_refresh_scheduler() -> None:
+    """Refresh the APIPLATFORM report every five seconds independently of UI traffic."""
+    while True:
+        try:
+            await asyncio.to_thread(refresh_idaddy_blast_cache)
+        except (APIPLATFORMClientError, APIPLATFORMAuthError) as exc:
+            logger.warning("APIPLATFORM IDaddy Blast refresh failed: %s", exc)
+            with _cache_lock:
+                _blast_cache["last_error"] = str(exc)
+        except Exception as exc:
+            logger.exception("Unexpected APIPLATFORM IDaddy Blast refresh failure")
+            with _cache_lock:
+                _blast_cache["last_error"] = str(exc)
+        await asyncio.sleep(BLAST_REFRESH_INTERVAL_SECONDS)
+
+
+@router.get("/today")
+def idaddy_blast_today() -> dict[str, Any]:
+    """Return the latest backend-cached nearest-entry records."""
+    with _cache_lock:
+        return dict(_blast_cache)
