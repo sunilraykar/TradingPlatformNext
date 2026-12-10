@@ -154,7 +154,6 @@ function BlastPanel({ onSymbolSelect }) {
               <tr>
                 <th>Symbol</th>
                 <th>Market Direction</th>
-                <th>Volume</th>
                 <th>PV</th>
                 <th className="blast-bullish-heading">Bullish Risk</th>
                 <th className="blast-bullish-heading">C2</th>
@@ -172,7 +171,6 @@ function BlastPanel({ onSymbolSelect }) {
                 <tr key={String(row.symbol || 'record') + '-' + index}>
                   <td className="blast-symbol"><button type="button" className="blast-symbol-link" onClick={() => onSymbolSelect?.(row.symbol)} disabled={!row.symbol} title={row.symbol ? `Open ${row.symbol} option chain` : "Symbol unavailable"}>{row.symbol || '—'}</button></td>
                   <td className="blast-market-direction">{displayMarketDirection(marketDirections[String(row.symbol || '').trim().toUpperCase()], row.symbol)}</td>
-                  <td>{display(row.totalVolume, 0)}</td>
                   <td>{row.strikeDifference || '—'}</td>
                   <td>{display(row.callRating, 0)}</td>
                   <td>{display(row.callEntry2)}</td>
