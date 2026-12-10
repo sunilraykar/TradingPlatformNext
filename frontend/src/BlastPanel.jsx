@@ -109,9 +109,16 @@ function BlastPanel({ onSymbolSelect }) {
 
   const visibleRecords = useMemo(() => {
     const needle = query.trim().toUpperCase();
-    if (!needle) return records;
-    return records.filter((row) => String(row.symbol || '').toUpperCase().includes(needle));
-  }, [records, query]);
+    return records.filter((row) => {
+      const symbol = String(row.symbol || '').trim().toUpperCase();
+      if (!symbol) return false;
+
+      const direction = String(marketDirections[symbol] || '').toUpperCase();
+      if (direction.includes(symbol)) return false;
+
+      return !needle || symbol.includes(needle);
+    });
+  }, [records, query, marketDirections]);
 
   return (
     <section className="blast-panel">
