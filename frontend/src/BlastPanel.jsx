@@ -37,6 +37,28 @@ function nearestEntry(row) {
   return c1Distance < p1Distance ? 'C1' : 'P1';
 }
 
+function displayMarketDirection(value, symbol) {
+  if (!value) return '—';
+  const escapedSymbol = String(symbol || '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\function nearestEntry(row) {
+  const cmp = numeric(row.priceS);
+  const c1 = numeric(row.callEntry1);
+  const p1 = numeric(row.putEntry1);
+  if (cmp === null || c1 === null || p1 === null) return null;
+  const c1Distance = Math.abs(cmp - c1);
+  const p1Distance = Math.abs(cmp - p1);
+  if (c1Distance === p1Distance) return null;
+  return c1Distance < p1Distance ? 'C1' : 'P1';
+}
+');
+  if (!escapedSymbol) return String(value);
+
+  return String(value)
+    .replace(new RegExp(escapedSymbol, 'gi'), '')
+    .replace(/\s*([:|,;/–—-])\s*/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim() || '—';
+}
+
 function BlastPanel({ onSymbolSelect }) {
   const [marketDirections, setMarketDirections] = useState({});
 
@@ -109,16 +131,9 @@ function BlastPanel({ onSymbolSelect }) {
 
   const visibleRecords = useMemo(() => {
     const needle = query.trim().toUpperCase();
-    return records.filter((row) => {
-      const symbol = String(row.symbol || '').trim().toUpperCase();
-      if (!symbol) return false;
-
-      const direction = String(marketDirections[symbol] || '').toUpperCase();
-      if (direction.includes(symbol)) return false;
-
-      return !needle || symbol.includes(needle);
-    });
-  }, [records, query, marketDirections]);
+    if (!needle) return records;
+    return records.filter((row) => String(row.symbol || '').toUpperCase().includes(needle));
+  }, [records, query]);
 
   return (
     <section className="blast-panel">
@@ -163,7 +178,7 @@ function BlastPanel({ onSymbolSelect }) {
                 return (
                 <tr key={String(row.symbol || 'record') + '-' + index}>
                   <td className="blast-symbol"><button type="button" className="blast-symbol-link" onClick={() => onSymbolSelect?.(row.symbol)} disabled={!row.symbol} title={row.symbol ? `Open ${row.symbol} option chain` : "Symbol unavailable"}>{row.symbol || '—'}</button></td>
-                  <td className="blast-market-direction">{marketDirections[String(row.symbol || '').trim().toUpperCase()] || 'Loading…'}</td>
+                  <td className="blast-market-direction">{displayMarketDirection(marketDirections[String(row.symbol || '').trim().toUpperCase()], row.symbol)}</td>
                   <td>{display(row.totalVolume, 0)}</td>
                   <td>{row.strikeDifference || '—'}</td>
                   <td>{display(row.callRating, 0)}</td>
