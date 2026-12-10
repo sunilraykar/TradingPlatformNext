@@ -26,6 +26,17 @@ function display(value, digits = 2) {
   return parsed === null ? String(value) : parsed.toLocaleString('en-IN', { maximumFractionDigits: digits });
 }
 
+function nearestEntry(row) {
+  const cmp = numeric(row.priceS);
+  const c1 = numeric(row.callEntry1);
+  const p1 = numeric(row.putEntry1);
+  if (cmp === null || c1 === null || p1 === null) return null;
+  const c1Distance = Math.abs(cmp - c1);
+  const p1Distance = Math.abs(cmp - p1);
+  if (c1Distance === p1Distance) return null;
+  return c1Distance < p1Distance ? 'C1' : 'P1';
+}
+
 function BlastPanel() {
   const [records, setRecords] = useState([]);
   const [query, setQuery] = useState('');
@@ -101,20 +112,22 @@ function BlastPanel() {
               </tr>
             </thead>
             <tbody>
-              {visibleRecords.map((row, index) => (
+              {visibleRecords.map((row, index) => {
+                const closest = nearestEntry(row);
+                return (
                 <tr key={String(row.symbol || 'record') + '-' + index}>
                   <td className="blast-symbol">{row.symbol || '—'}</td>
                   <td>{display(row.totalVolume, 0)}</td>
                   <td>{row.strikeDifference || '—'}</td>
                   <td>{display(row.callRating, 0)}</td>
                   <td>{display(row.callEntry2)}</td>
-                  <td>{display(row.callEntry1)}</td>
+                  <td><span className={closest === 'C1' ? 'blast-nearest-entry' : ''}>{display(row.callEntry1)}</span></td>
                   <td className="blast-cmp">{display(row.priceS)}</td>
-                  <td>{display(row.putEntry1)}</td>
+                  <td><span className={closest === 'P1' ? 'blast-nearest-entry' : ''}>{display(row.putEntry1)}</span></td>
                   <td>{display(row.putEntry2)}</td>
                   <td>{display(row.putRating, 0)}</td>
                 </tr>
-              ))}
+              );})}
             </tbody>
           </table>
         </div>
