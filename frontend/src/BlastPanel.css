@@ -1,0 +1,21 @@
+.blast-panel{width:100%;min-width:0;color:var(--text,#e5edf8)}
+.blast-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--border-color,#263449)}
+.blast-title>span{display:block;color:var(--muted,#8da0bb);font-size:10px;font-weight:800;letter-spacing:.08em}
+.blast-title h2{margin:3px 0 0;font-size:18px}
+.blast-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.blast-actions input{width:220px;max-width:48vw;min-height:34px;padding:6px 10px;border:1px solid var(--border-color,#52657a);border-radius:6px;background:var(--panel-bg,#111b2b);color:var(--text,#e5edf8);font:inherit;font-size:12px}
+.blast-fetch-meta{color:var(--muted,#8da0bb);font-size:11px;white-space:nowrap}
+.blast-refresh{min-height:34px;padding:6px 12px;border:1px solid var(--border-color,#52657a);border-radius:6px;background:var(--panel-bg,#263449);color:var(--text,#e5edf8);font-weight:700;cursor:pointer}
+.blast-refresh:disabled{opacity:.55;cursor:wait}
+.blast-error{margin:10px 14px;padding:8px 10px;border:1px solid rgba(239,68,68,.35);border-radius:6px;color:#f87171;font-size:12px}
+.blast-table-scroll{width:100%;max-height:calc(100vh - 190px);overflow:auto}
+.blast-table{width:100%;border-collapse:collapse;table-layout:auto;font-size:12px;font-variant-numeric:tabular-nums}
+.blast-table th{position:sticky;top:0;z-index:1;padding:8px 9px;background:#30353b;color:#fff;text-align:center;font-weight:800;white-space:nowrap}
+.blast-table th.blast-bullish-heading{background:#82d66d;color:#15221a}
+.blast-table th.blast-bearish-heading{background:#f10d16;color:#fff}
+.blast-table td{padding:6px 9px;border-bottom:1px solid var(--border-color,#d7dce2);text-align:center;white-space:nowrap}
+.blast-table tbody tr:nth-child(odd){background:rgba(127,140,153,.12)}
+.blast-table tbody tr:hover{background:rgba(59,130,246,.12)}
+.blast-table .blast-symbol{color:#60a5fa;font-weight:700}
+.blast-table .blast-cmp{font-weight:800}
+@media(max-width:760px){.blast-toolbar{align-items:flex-start}.blast-actions{justify-content:flex-start;width:100%}.blast-fetch-meta{flex:1 1 100%}.blast-table{font-size:11px}.blast-table th,.blast-table td{padding:6px 7px}}
