@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './BlastPanel.css';
 
 const API = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
@@ -32,26 +32,30 @@ function BlastPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [fetchedAt, setFetchedAt] = useState(null);
+  const inFlight = useRef(false);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
+  const refresh = useCallback(async (silent = false) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    if (!silent) setLoading(true);
     setError('');
     try {
       const payload = await requestToday();
-      // Never retain stale or cached rows when today's request returns no records.
       setRecords(Array.isArray(payload.records) ? payload.records : []);
-      setFetchedAt(new Date());
+      setFetchedAt(payload.updated_at ? new Date(payload.updated_at) : new Date());
+      if (payload.last_error) setError('Backend refresh issue: ' + payload.last_error);
     } catch (err) {
-      setRecords([]);
-      setFetchedAt(null);
       setError(err.message || 'Unable to load IDaddy Blast.');
     } finally {
-      setLoading(false);
+      inFlight.current = false;
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     refresh();
+    const timer = window.setInterval(() => refresh(true), 5000);
+    return () => window.clearInterval(timer);
   }, [refresh]);
 
   const visibleRecords = useMemo(() => {
@@ -72,7 +76,7 @@ function BlastPanel() {
             onChange={(event) => setQuery(event.target.value)}
           />
           <span className="blast-fetch-meta">
-            {error ? 'Data unavailable' : fetchedAt ? 'Fetched ' + fetchedAt.toLocaleTimeString('en-IN') : loading ? 'Fetching today’s records…' : ''}
+            {error ? 'Refresh issue · showing latest available data' : fetchedAt ? 'Updated ' + fetchedAt.toLocaleTimeString('en-IN') + ' · auto-refresh 5s' : loading ? 'Fetching today’s records…' : 'Auto-refresh 5s'}
           </span>
           <button type="button" className="blast-refresh" onClick={refresh} disabled={loading}>
             {loading ? 'Loading…' : '↻ Refresh'}
