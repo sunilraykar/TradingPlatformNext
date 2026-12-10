@@ -93,6 +93,7 @@ def refresh_idaddy_blast_cache() -> None:
 async def run_idaddy_blast_refresh_scheduler() -> None:
     """Refresh the APIPLATFORM report every five seconds independently of UI traffic."""
     while True:
+        cycle_started = asyncio.get_running_loop().time()
         try:
             await asyncio.to_thread(refresh_idaddy_blast_cache)
         except (APIPLATFORMClientError, APIPLATFORMAuthError) as exc:
@@ -103,7 +104,8 @@ async def run_idaddy_blast_refresh_scheduler() -> None:
             logger.exception("Unexpected APIPLATFORM IDaddy Blast refresh failure")
             with _cache_lock:
                 _blast_cache["last_error"] = str(exc)
-        await asyncio.sleep(BLAST_REFRESH_INTERVAL_SECONDS)
+        elapsed = asyncio.get_running_loop().time() - cycle_started
+        await asyncio.sleep(max(0, BLAST_REFRESH_INTERVAL_SECONDS - elapsed))
 
 
 @router.get("/today")
