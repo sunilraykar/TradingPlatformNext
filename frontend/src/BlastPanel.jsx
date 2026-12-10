@@ -63,10 +63,6 @@ function BlastPanel() {
   return (
     <section className="blast-panel">
       <div className="blast-toolbar">
-        <div className="blast-title">
-          <span>APIPLATFORM · IDADDY BLAST</span>
-          <h2>IDaddy Blast</h2>
-        </div>
         <div className="blast-actions">
           <input
             type="search"
