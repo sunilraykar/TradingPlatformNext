@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.account import router as account_router
 from app.api.apiplatform_auth import router as apiplatform_auth_router
+from app.api.apiplatform_blast import router as apiplatform_blast_router
 from app.api.apiplatform_option_chain import router as apiplatform_option_chain_router
 from app.api.apiplatform_swing import router as apiplatform_swing_router
 from app.api.auth import router as auth_router
@@ -232,6 +233,7 @@ app.include_router(router, prefix="/api/v1")
 app.include_router(account_router, prefix="/api/v1")
 app.include_router(autotrender_auth_router, prefix="/api/v1")
 app.include_router(apiplatform_auth_router, prefix="/api/v1")
+app.include_router(apiplatform_blast_router, prefix="/api/v1")
 app.include_router(apiplatform_option_chain_router, prefix="/api/v1")
 app.include_router(apiplatform_swing_router, prefix="/api/v1")
 app.include_router(autotrender_market_data_router, prefix="/api/v1")
