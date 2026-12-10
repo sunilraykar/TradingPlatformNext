@@ -37,7 +37,7 @@ function nearestEntry(row) {
   return c1Distance < p1Distance ? 'C1' : 'P1';
 }
 
-function BlastPanel() {
+function BlastPanel({ onSymbolSelect }) {
   const [records, setRecords] = useState([]);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -116,7 +116,7 @@ function BlastPanel() {
                 const closest = nearestEntry(row);
                 return (
                 <tr key={String(row.symbol || 'record') + '-' + index}>
-                  <td className="blast-symbol">{row.symbol || '—'}</td>
+                  <td className="blast-symbol"><button type="button" className="blast-symbol-link" onClick={() => onSymbolSelect?.(row.symbol)} disabled={!row.symbol} title={row.symbol ? `Open ${row.symbol} option chain` : "Symbol unavailable"}>{row.symbol || '—'}</button></td>
                   <td>{display(row.totalVolume, 0)}</td>
                   <td>{row.strikeDifference || '—'}</td>
                   <td>{display(row.callRating, 0)}</td>
