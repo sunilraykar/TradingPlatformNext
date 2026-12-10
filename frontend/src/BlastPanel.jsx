@@ -55,10 +55,11 @@ function BlastPanel({ onSymbolSelect }) {
   const blastSymbolKey = blastSymbols.join('|');
 
   useEffect(() => {
-    if (!blastSymbols.length) return undefined;
+    const symbols = blastSymbolKey ? blastSymbolKey.split('|') : [];
+    if (!symbols.length) return undefined;
     let active = true;
     const loadDirections = async () => {
-      await Promise.all(blastSymbols.map(async (symbol) => {
+      await Promise.all(symbols.map(async (symbol) => {
         try {
           const response = await fetch(
             API + '/api/v1/apiplatform/option-chain/market-direction?symbol=' + encodeURIComponent(symbol),
