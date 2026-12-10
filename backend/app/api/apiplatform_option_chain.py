@@ -6,6 +6,7 @@ import logging
 import re
 from datetime import date, datetime, time, timedelta
 from typing import Any
+from time import monotonic
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query
@@ -22,6 +23,9 @@ from app.services.live_quotes import live_quotes
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/apiplatform/option-chain", tags=["APIPLATFORM Option Chain"])
 IST = ZoneInfo("Asia/Kolkata")
+
+_MARKET_DIRECTION_CACHE: dict[str, tuple[float, str]] = {}
+_MARKET_DIRECTION_CACHE_TTL = 30.0
 
 _INDEX_INSTRUMENTS = {
     "NIFTY": ("NSE", "NIFTY 50"),
@@ -147,6 +151,54 @@ def option_chain_metadata(symbol: str = Query(default="NIFTY", max_length=30)) -
         "expiries": expiries,
         "default_lot_size": expiries[0]["lot_size"] if expiries else None,
     }
+
+
+@router.get("/market-direction")
+def option_chain_market_direction(
+    symbol: str = Query(..., min_length=2, max_length=30),
+) -> dict[str, Any]:
+    """Fetch the symbol-specific marketDirection from APIPLATFORM fetch-data."""
+    key = _symbol(symbol)
+    cached = _MARKET_DIRECTION_CACHE.get(key)
+    now = monotonic()
+    if cached and now - cached[0] < _MARKET_DIRECTION_CACHE_TTL:
+        return {"symbol": key, "marketDirection": cached[1], "cached": True}
+
+    exchange = "BFO" if key in {"SENSEX", "BANKEX"} else "NFO"
+    today = datetime.now(IST).date()
+    try:
+        with get_engine().connect() as connection:
+            row = connection.execute(text("""
+                SELECT expiry, MAX(lot_size) AS lot_size
+                FROM instruments
+                WHERE source = 'KITE' AND is_active = TRUE
+                  AND exchange = :exchange
+                  AND instrument_type IN ('CE', 'PE')
+                  AND name = :instrument_name
+                  AND expiry >= :today
+                GROUP BY expiry
+                ORDER BY expiry
+                LIMIT 1
+            """), {"exchange": exchange, "instrument_name": _instrument_name(key), "today": today}).mappings().first()
+        if not row:
+            direction = "Unavailable"
+        else:
+            expiry_text = _expiry_label(row["expiry"])
+            payload = get_apiplatform_client().fetch_option_chain(
+                key, expiry_text, int(row["lot_size"] or 0)
+            )
+            direction_data = payload.get("symbolMarketDirection") if isinstance(payload, dict) else {}
+            direction = (
+                str(direction_data.get("marketDirection")).strip()
+                if isinstance(direction_data, dict) and direction_data.get("marketDirection")
+                else "Unavailable"
+            )
+    except Exception as exc:
+        logger.warning("Could not fetch market direction for %s: %s", key, exc)
+        direction = "Unavailable"
+
+    _MARKET_DIRECTION_CACHE[key] = (monotonic(), direction)
+    return {"symbol": key, "marketDirection": direction, "cached": False}
 
 
 @router.get("/availability")
