@@ -52,6 +52,8 @@ function BlastPanel({ onSymbolSelect }) {
     [records],
   );
 
+  const blastSymbolKey = blastSymbols.join('|');
+
   useEffect(() => {
     if (!blastSymbols.length) return undefined;
     let active = true;
@@ -78,7 +80,7 @@ function BlastPanel({ onSymbolSelect }) {
     loadDirections();
     const timer = window.setInterval(loadDirections, 30000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [blastSymbols]);
+  }, [blastSymbolKey]);
 
   const refresh = useCallback(async (silent = false) => {
     if (inFlight.current) return;
