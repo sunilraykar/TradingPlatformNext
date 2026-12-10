@@ -19,3 +19,5 @@
 .blast-table .blast-symbol{color:#60a5fa;font-weight:700}
 .blast-table .blast-cmp{font-weight:800}
 @media(max-width:760px){.blast-toolbar{align-items:flex-start}.blast-actions{justify-content:flex-start;width:100%}.blast-fetch-meta{flex:1 1 100%}.blast-table{font-size:11px}.blast-table th,.blast-table td{padding:6px 7px}}
+
+.blast-table .blast-nearest-entry{display:inline-block;padding:2px 6px;border-radius:4px;background:#facc15;color:#171717;font-weight:900;box-shadow:0 0 0 1px rgba(250,204,21,.45)}
