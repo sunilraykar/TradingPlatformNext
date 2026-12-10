@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './LtpOptionChainDashboard.css';
 import LightweightOptionChart from './LightweightOptionChart.jsx';
+import BlastPanel from './BlastPanel.jsx';
 
 const API = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 const DEFAULT_SYMBOLS = ['NIFTY', 'BANKNIFTY', 'FINNIFTY', 'SENSEX', 'BANKEX'];
@@ -713,6 +714,7 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
     <nav className="ltp-section-tabs" aria-label="Market Intelligence view">
       <button type="button" className={activeView === "option-chain" ? "active" : ""} aria-current={activeView === "option-chain" ? "page" : undefined} onClick={() => setActiveView("option-chain")}>Option Chain</button>
       <button type="button" className={activeView === "swing-trade" ? "active" : ""} aria-current={activeView === "swing-trade" ? "page" : undefined} onClick={() => setActiveView("swing-trade")}>Swing Trade</button>
+      <button type="button" className={activeView === "blast" ? "active" : ""} aria-current={activeView === "blast" ? "page" : undefined} onClick={() => setActiveView("blast")}>Blast</button>
     </nav>
 
 
@@ -745,7 +747,7 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
       </div>
     </div>}
 
-    {activeView === "swing-trade" ? <SwingTradePanel onStockSelect={openStockOrder} /> : <>
+    {activeView === "blast" ? <BlastPanel /> : activeView === "swing-trade" ? <SwingTradePanel onStockSelect={openStockOrder} /> : <>
     <section className="ltp-workspace">
       <article className="ltp-option-panel">
         <div className="ltp-table-scroll"><table className="ltp-option-table">
