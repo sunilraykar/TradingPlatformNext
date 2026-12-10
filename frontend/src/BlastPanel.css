@@ -21,3 +21,34 @@
 @media(max-width:760px){.blast-toolbar{align-items:flex-start}.blast-actions{justify-content:flex-start;width:100%}.blast-fetch-meta{flex:1 1 100%}.blast-table{font-size:11px}.blast-table th,.blast-table td{padding:6px 7px}}
 
 .blast-table .blast-nearest-entry{display:inline-block;padding:2px 6px;border-radius:4px;background:#facc15;color:#171717;font-weight:900;box-shadow:0 0 0 1px rgba(250,204,21,.45)}
+
+/* Make Blast symbols an obvious, keyboard-accessible option-chain drill-down. */
+.blast-symbol-link {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-underline-offset: 3px;
+}
+.blast-symbol-link:hover,
+.blast-symbol-link:focus-visible {
+  color: var(--accent, #62a7ff);
+}
+.blast-symbol-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+.blast-symbol-link:disabled {
+  cursor: default;
+  text-decoration: none;
+  opacity: 0.65;
+}
