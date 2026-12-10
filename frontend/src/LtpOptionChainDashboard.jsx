@@ -747,7 +747,7 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
       </div>
     </div>}
 
-    {activeView === "blast" ? <BlastPanel /> : activeView === "swing-trade" ? <SwingTradePanel onStockSelect={openStockOrder} /> : <>
+    {activeView === "blast" ? <BlastPanel onSymbolSelect={openSymbolOptionChain} /> : activeView === "swing-trade" ? <SwingTradePanel onStockSelect={openStockOrder} /> : <>
     <section className="ltp-workspace">
       <article className="ltp-option-panel">
         <div className="ltp-table-scroll"><table className="ltp-option-table">
