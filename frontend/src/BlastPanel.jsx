@@ -39,23 +39,16 @@ function nearestEntry(row) {
 
 function displayMarketDirection(value, symbol) {
   if (!value) return '—';
-  const escapedSymbol = String(symbol || '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\function nearestEntry(row) {
-  const cmp = numeric(row.priceS);
-  const c1 = numeric(row.callEntry1);
-  const p1 = numeric(row.putEntry1);
-  if (cmp === null || c1 === null || p1 === null) return null;
-  const c1Distance = Math.abs(cmp - c1);
-  const p1Distance = Math.abs(cmp - p1);
-  if (c1Distance === p1Distance) return null;
-  return c1Distance < p1Distance ? 'C1' : 'P1';
-}
-');
-  if (!escapedSymbol) return String(value);
+  const text = String(value);
+  const symbolText = String(symbol || '').trim();
+  if (!symbolText) return text;
 
-  return String(value)
-    .replace(new RegExp(escapedSymbol, 'gi'), '')
-    .replace(/\s*([:|,;/–—-])\s*/g, ' ')
+  // Remove the symbol as a whole token, preserving the remaining direction text.
+  const escaped = symbolText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text
+    .replace(new RegExp('(^|[^A-Za-z0-9])' + escaped + '(?=$|[^A-Za-z0-9])', 'gi'), '$1')
     .replace(/\s+/g, ' ')
+    .replace(/^\s*[:|,;/–—-]\s*|\s*[:|,;/–—-]\s*$/g, '')
     .trim() || '—';
 }
 
