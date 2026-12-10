@@ -38,12 +38,47 @@ function nearestEntry(row) {
 }
 
 function BlastPanel({ onSymbolSelect }) {
+  const [marketDirections, setMarketDirections] = useState({});
+
   const [records, setRecords] = useState([]);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [fetchedAt, setFetchedAt] = useState(null);
   const inFlight = useRef(false);
+
+  const blastSymbols = useMemo(
+    () => [...new Set(records.map((row) => String(row.symbol || '').trim().toUpperCase()).filter(Boolean))],
+    [records],
+  );
+
+  useEffect(() => {
+    if (!blastSymbols.length) return undefined;
+    let active = true;
+    const loadDirections = async () => {
+      await Promise.all(blastSymbols.map(async (symbol) => {
+        try {
+          const response = await fetch(
+            API + '/api/v1/apiplatform/option-chain/market-direction?symbol=' + encodeURIComponent(symbol),
+            { headers: { Accept: 'application/json' } },
+          );
+          if (!response.ok) throw new Error('Market direction request failed.');
+          const payload = await response.json();
+          if (active) {
+            setMarketDirections((current) => ({
+              ...current,
+              [symbol]: payload.marketDirection || 'Unavailable',
+            }));
+          }
+        } catch {
+          if (active) setMarketDirections((current) => ({ ...current, [symbol]: 'Unavailable' }));
+        }
+      }));
+    };
+    loadDirections();
+    const timer = window.setInterval(loadDirections, 30000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [blastSymbols]);
 
   const refresh = useCallback(async (silent = false) => {
     if (inFlight.current) return;
@@ -100,6 +135,7 @@ function BlastPanel({ onSymbolSelect }) {
             <thead>
               <tr>
                 <th>Symbol</th>
+                <th>Market Direction</th>
                 <th>Volume</th>
                 <th>PV</th>
                 <th className="blast-bullish-heading">Bullish Risk</th>
@@ -117,6 +153,7 @@ function BlastPanel({ onSymbolSelect }) {
                 return (
                 <tr key={String(row.symbol || 'record') + '-' + index}>
                   <td className="blast-symbol"><button type="button" className="blast-symbol-link" onClick={() => onSymbolSelect?.(row.symbol)} disabled={!row.symbol} title={row.symbol ? `Open ${row.symbol} option chain` : "Symbol unavailable"}>{row.symbol || '—'}</button></td>
+                  <td className="blast-market-direction">{marketDirections[String(row.symbol || '').trim().toUpperCase()] || 'Loading…'}</td>
                   <td>{display(row.totalVolume, 0)}</td>
                   <td>{row.strikeDifference || '—'}</td>
                   <td>{display(row.callRating, 0)}</td>
