@@ -46,6 +46,47 @@ Clean-room rebuild of TradingPlatform. The legacy repository is a feature refere
 
 Copy the authentication settings from `.env.example` into `.env`. Generate a unique `APP_SECRET_KEY` (at least 32 random characters), set `INITIAL_SUPER_ADMIN_EMAIL`, and configure SMTP before production use. The first administrator creates their account from the login page and must verify the email before signing in. The Kite API key/secret, encryption key, application secret, SMTP credentials, and MySQL credentials must remain local in `.env`; never commit secrets. The redirect URL used in the Kite developer console must match the local callback URL. The application does not ask you to paste request tokens or access tokens.
 
+## Remote Kite login on the VPS
+
+The production web application can initiate the Kite login flow from any browser at
+`https://trade.sunraytech.in`. The VPS remains the only place where the Kite API
+secret and encrypted access token are handled.
+
+Set these values in the VPS `backend/.env`:
+
+```dotenv
+APP_PUBLIC_URL=https://trade.sunraytech.in
+CORS_ALLOWED_ORIGINS=https://trade.sunraytech.in
+KITE_REDIRECT_URL=https://trade.sunraytech.in/api/v1/kite/callback
+```
+
+Register this exact redirect URL in the Kite Connect developer console for the
+same API key:
+
+`https://trade.sunraytech.in/api/v1/kite/callback`
+
+The redirect URL registered in the Kite developer console is authoritative;
+changing `KITE_REDIRECT_URL` in the environment does not change Zerodha's
+console configuration. Keep the environment value aligned with the registered
+URL so the application applies secure cookie settings for production.
+
+The browser starts login through the authenticated `GET /api/v1/kite/login-url`
+endpoint. The backend creates a random, short-lived OAuth state value, stores it
+in an HTTP-only, Secure, SameSite=Lax cookie, and passes it to Kite through the
+documented `redirect_params` mechanism. The public callback validates the
+returned state against that cookie before exchanging the one-time request token.
+The access token is encrypted and persisted by the existing Kite session store.
+The frontend polls the existing session-status endpoint and closes the login
+popup after the backend confirms the session.
+
+The callback must be routed by the VPS HTTPS reverse proxy to the FastAPI
+application. Keep the Kite API secret and token-encryption key exclusively in
+the VPS backend environment; never put them in frontend environment variables.
+
+For local development, retain the local callback URL configured in the local
+Kite developer app/environment. The browser cookie's Secure flag follows the
+configured `KITE_REDIRECT_URL` scheme.
+
 ## StaticIP.in proxy for Kite/Zerodha only
 
 The authenticated StaticIP.in proxy is applied explicitly to **Kite Connect REST requests only**, including Kite session exchange, profile/session validation, instrument downloads, quotes, and account REST methods. Configure the proxy using the Host, Port, Username and Password shown for the issued IP in the StaticIP.in dashboard. Keep these values only in `backend/.env`.
