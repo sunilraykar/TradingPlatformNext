@@ -62,8 +62,15 @@ class KiteProvider:
             self._client.set_access_token(access_token)
 
     @staticmethod
-    def login_url(api_key: str) -> str:
-        return KiteConnect(api_key=api_key).login_url()
+    def login_url(api_key: str, redirect_params: dict[str, str] | None = None) -> str:
+        """Build the Kite login URL, optionally carrying opaque callback parameters."""
+        from urllib.parse import urlencode
+
+        login_url = KiteConnect(api_key=api_key).login_url()
+        if not redirect_params:
+            return login_url
+        encoded_params = urlencode(redirect_params)
+        return login_url + "&" + urlencode({"redirect_params": encoded_params})
 
     @staticmethod
     def exchange_request_token(api_key: str, api_secret: str, request_token: str) -> KiteSession:
