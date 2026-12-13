@@ -1,9 +1,10 @@
 import json
 import logging
+import secrets
 from decimal import Decimal, ROUND_DOWN
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Cookie, HTTPException, Query, Response
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
@@ -25,6 +26,8 @@ from app.services.live_quotes import live_quotes
 from app.services.option_chain import get_option_chain
 
 router = APIRouter()
+KITE_LOGIN_STATE_COOKIE = "kite_oauth_state"
+KITE_LOGIN_STATE_TTL_SECONDS = 600
 
 
 _OPTION_CHAIN_UI = r"""
@@ -219,29 +222,80 @@ def write_application_settings(request: SettingsUpdateRequest) -> dict[str, Any]
 
 
 @router.get("/kite/login-url", tags=["kite"])
-def kite_login_url() -> dict[str, str]:
+def kite_login_url(response: Response) -> dict[str, str]:
+    """Start a browser-based Kite login and bind its callback to this browser."""
     settings = get_settings()
     if not settings.kite_api_key:
         raise HTTPException(status_code=503, detail="KITE_API_KEY is not configured")
-    return {"login_url": KiteProvider.login_url(settings.kite_api_key)}
+
+    state = secrets.token_urlsafe(32)
+    response.set_cookie(
+        key=KITE_LOGIN_STATE_COOKIE,
+        value=state,
+        max_age=KITE_LOGIN_STATE_TTL_SECONDS,
+        httponly=True,
+        secure=settings.kite_redirect_url.lower().startswith("https://"),
+        samesite="lax",
+        path="/api/v1/kite/callback",
+    )
+    return {
+        "login_url": KiteProvider.login_url(
+            settings.kite_api_key,
+            redirect_params={"state": state},
+        )
+    }
 
 
 @router.get("/kite/callback", tags=["kite"], response_class=HTMLResponse)
 def kite_login_callback(
-    request_token: str = Query(..., min_length=1, max_length=256),
+    request_token: str | None = Query(default=None, min_length=1, max_length=256),
     status: str = Query(default="success"),
+    state: str | None = Query(default=None, min_length=1, max_length=256),
+    state_cookie: str | None = Cookie(default=None, alias=KITE_LOGIN_STATE_COOKIE),
 ) -> HTMLResponse:
+    headers = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
     if status != "success":
-        return HTMLResponse(
+        response = HTMLResponse(
             "<h2>Kite login was not completed.</h2><p>You may close this tab and retry from TradingPlatformNext.</p>",
             status_code=401,
+            headers=headers,
         )
+        response.delete_cookie(KITE_LOGIN_STATE_COOKIE, path="/api/v1/kite/callback")
+        return response
+
+    if (
+        not state
+        or not state_cookie
+        or not secrets.compare_digest(state, state_cookie)
+    ):
+        response = HTMLResponse(
+            "<h2>Kite login could not be verified.</h2><p>Return to TradingPlatformNext and start a new login.</p>",
+            status_code=400,
+            headers=headers,
+        )
+        response.delete_cookie(KITE_LOGIN_STATE_COOKIE, path="/api/v1/kite/callback")
+        return response
+
+    if not request_token:
+        response = HTMLResponse(
+            "<h2>Kite did not return an authorisation token.</h2><p>Return to TradingPlatformNext and try again.</p>",
+            status_code=400,
+            headers=headers,
+        )
+        response.delete_cookie(KITE_LOGIN_STATE_COOKIE, path="/api/v1/kite/callback")
+        return response
+
     _exchange_and_save(request_token)
-    return HTMLResponse(
-        "<!doctype html><html><head><title>TradingPlatformNext</title></head>"
+    response = HTMLResponse(
+        "<!doctype html><html><head><title>TradingPlatformNext</title>"
+        "<meta name=\"referrer\" content=\"no-referrer\"></head>"
         "<body><h2>Kite login successful</h2>"
-        "<p>Your session was saved securely. You may return to TradingPlatformNext.</p></body></html>"
+        "<p>Your session was saved securely. You may return to TradingPlatformNext.</p>"
+        "<script>history.replaceState({}, document.title, location.pathname);</script></body></html>",
+        headers=headers,
     )
+    response.delete_cookie(KITE_LOGIN_STATE_COOKIE, path="/api/v1/kite/callback")
+    return response
 
 
 @router.post("/kite/session", tags=["kite"])
