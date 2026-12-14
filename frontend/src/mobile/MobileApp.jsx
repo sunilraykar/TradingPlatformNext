@@ -63,7 +63,7 @@ export default function MobileApp({ user, onSignOut }) {
   const [loading, setLoading] = useState(true), [holdingsLoading, setHoldingsLoading] = useState(false);
   const [error, setError] = useState(''), [notice, setNotice] = useState('');
   const [detail, setDetail] = useState(null), [editing, setEditing] = useState(null), [closing, setClosing] = useState(null), [showKiteConnect, setShowKiteConnect] = useState(false);
-  const [sl, setSl] = useState(''), [target, setTarget] = useState(''), [busy, setBusy] = useState(false);
+  const [sl, setSl] = useState(''), [target, setTarget] = useState(''), [busy, setBusy] = useState(false), [pendingExitIds, setPendingExitIds] = useState(() => new Set());
 
   const loadTrades = useCallback(async (show = true) => {
     if (show) setLoading(true);
@@ -127,6 +127,7 @@ export default function MobileApp({ user, onSignOut }) {
     setBusy(true); setError('');
     try {
       const r = await api('/trades/' + encodeURIComponent(closing.trade_id) + '/close-live', { method: 'POST' });
+      setPendingExitIds((old) => new Set([...old, closing.trade_id]));
       setNotice(r.message || 'Kite exit order submitted. Waiting for broker reconciliation.'); setClosing(null); await loadTrades(false);
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
@@ -145,7 +146,7 @@ export default function MobileApp({ user, onSignOut }) {
       <div className="mt-card-head"><strong>{t.instrument_symbol || t.underlying || 'Trade'}</strong><span className={'mt-badge ' + (isClosed ? 'closed' : t.execution_mode === 'LIVE' ? 'live' : 'paper')}>{isClosed ? 'CLOSED' : t.execution_mode || 'PAPER'}</span></div>
       <div className="mt-trade-data"><span>Entry <b>{money(t.average_entry_price ?? t.entry_price)}</b></span><span>{isClosed ? 'Exit' : 'LTP'} <b>{money(isClosed ? (t.average_exit_price ?? t.exit_price) : t.last_price)}</b></span></div>
       <div className="mt-card-foot"><span>Qty {qty(t.quantity)}</span><Pnl value={p}/></div>
-      {!isClosed && t.execution_mode === 'LIVE' && <div className="mt-actions" onClick={(e) => e.stopPropagation()}><button onClick={() => { setEditing(t); setSl(t.stop_loss ?? ''); setTarget(t.target ?? ''); }}>Modify SL / Target</button><button className="danger" onClick={() => setClosing(t)}>Close trade</button></div>}
+      {!isClosed && t.execution_mode === 'LIVE' && <div className="mt-actions" onClick={(e) => e.stopPropagation()}>{pendingExitIds.has(t.trade_id) ? <span className="mt-exit-pending">Exit submitted · Awaiting reconciliation</span> : <><button onClick={() => { setEditing(t); setSl(t.stop_loss ?? ''); setTarget(t.target ?? ''); }}>Modify SL / Target</button><button className="danger" onClick={() => setClosing(t)}>Close trade</button></>}</div>}
       {isClosed && <div className="mt-closed-hint">Closed {dateTime(t.closed_at || t.updated_at)} <Icon name="next"/></div>}
     </article>;
   }
