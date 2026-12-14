@@ -62,7 +62,7 @@ export default function MobileApp({ user, onSignOut }) {
   const [kite, setKite] = useState(null), [market, setMarket] = useState(null);
   const [loading, setLoading] = useState(true), [holdingsLoading, setHoldingsLoading] = useState(false);
   const [error, setError] = useState(''), [notice, setNotice] = useState('');
-  const [detail, setDetail] = useState(null), [editing, setEditing] = useState(null), [closing, setClosing] = useState(null);
+  const [detail, setDetail] = useState(null), [editing, setEditing] = useState(null), [closing, setClosing] = useState(null), [showKiteConnect, setShowKiteConnect] = useState(false);
   const [sl, setSl] = useState(''), [target, setTarget] = useState(''), [busy, setBusy] = useState(false);
 
   const loadTrades = useCallback(async (show = true) => {
@@ -150,11 +150,25 @@ export default function MobileApp({ user, onSignOut }) {
     </article>;
   }
 
+  if (showKiteConnect) {
+    return <div className="mobile-trading-app">
+      <header className="mt-header"><button className="mt-back" onClick={() => setShowKiteConnect(false)}><Icon name="back"/></button><div><strong>Kite Account</strong><small>SECURE BROKER CONNECTION</small></div></header>
+      <main className="mt-content mt-kite-connect">
+        <div className="mt-kite-logo">Kite</div>
+        <h1>Connect Your Kite Account</h1>
+        <p>Sign in to your Zerodha Kite account to access holdings and manage your existing trades.</p>
+        <button className="mt-primary" disabled={busy} onClick={kiteLogin}>{busy ? 'Connecting…' : 'Login with Kite'}</button>
+        <div className="mt-note"><Icon name="info"/> You will be redirected to Zerodha Kite for secure authentication. Your Kite API credentials remain on the backend.</div>
+        <div className="mt-connection-status"><span className={'mt-dot ' + (kiteConnected ? 'online' : '')}/>{kiteConnected ? 'Kite session connected' : 'Kite session not connected'}</div>
+      </main>
+    </div>;
+  }
+
   if (detail) {
     const value = pnl(detail);
     return <div className="mobile-trading-app"><header className="mt-header"><button className="mt-back" onClick={() => setDetail(null)}><Icon name="back"/></button><div><strong>Closed Trade Details</strong><small>Trade execution record</small></div></header>
       <main className="mt-content"><div className="mt-detail-title"><div><h1>{detail.instrument_symbol || detail.underlying}</h1><span>Closed {dateTime(detail.closed_at || detail.updated_at)}</span></div><span className="mt-badge closed">CLOSED</span></div>
-        <section className="mt-pnl-panel"><span>Realised P&amp;L</span><strong className={value < 0 ? 'loss' : 'gain'}>{value === null ? '—' : (value >= 0 ? '+' : '−') + money(Math.abs(value))}</strong></section>
+        <section className="mt-pnl-panel"><span>Realised P&amp;L</span><strong className={value < 0 ? 'loss' : 'gain'}>{value === null ? '—' : (value >= 0 ? '+' : '−') + money(Math.abs(value))}</strong><small>{(() => { const basis = Number(detail.average_entry_price ?? detail.entry_price) * Number(detail.quantity || 0); return basis > 0 && value !== null ? ((value / basis) * 100).toFixed(2) + '% return on entry value' : 'Return percentage unavailable'; })()}</small></section>
         <section className="mt-info-card"><h2>Trade Details</h2>{[['Direction',detail.direction],['Entry Price',money(detail.average_entry_price ?? detail.entry_price)],['Exit Price',money(detail.average_exit_price ?? detail.exit_price)],['Quantity',qty(detail.quantity)],['Product',detail.product],['Order Type',detail.order_type],['Exit Method',detail.exit_method || detail.exit_reason]].filter((x) => x[1] && x[1] !== '—').map(([k,v]) => <div className="mt-detail-row" key={k}><span>{k}</span><b>{v}</b></div>)}</section>
         <section className="mt-info-card"><h2>Execution Info</h2>{[['Entry Time',dateTime(detail.entry_time || detail.created_at)],['Exit Time',dateTime(detail.closed_at || detail.updated_at)],['Entry Order ID',detail.entry_order_id || detail.broker_entry_order_id],['Exit Order ID',detail.exit_order_id || detail.broker_exit_order_id],['Trade ID',detail.trade_id]].filter((x) => x[1] && x[1] !== '—').map(([k,v]) => <div className="mt-detail-row" key={k}><span>{k}</span><b>{v}</b></div>)}</section>
       </main>{nav}</div>;
@@ -193,7 +207,7 @@ export default function MobileApp({ user, onSignOut }) {
       </>}
       {tab === 'settings' && <>
         <div className="mt-page-title"><div><h1>Settings</h1><p>Account and application</p></div></div>
-        <section className="mt-info-card"><h2>Kite Account</h2><div className="mt-setting-row"><div><b>{kiteConnected ? 'Connected' : 'Not connected'}</b><small>{kite?.user_id || kite?.user_name || 'Zerodha Kite'}</small></div><span className={'mt-dot ' + (kiteConnected ? 'online' : '')}/></div><button className="mt-primary" disabled={busy} onClick={async () => { setBusy(true); try { const r = await api('/kite/login-url'); location.assign(r.login_url || r.url); } catch (e) { setError(e.message); setBusy(false); } }}>{kiteConnected ? 'Reconnect Kite' : 'Login with Kite'}</button></section>
+        <section className="mt-info-card"><h2>Kite Account</h2><div className="mt-setting-row"><div><b>{kiteConnected ? 'Connected' : 'Not connected'}</b><small>{kite?.user_id || kite?.user_name || 'Zerodha Kite'}</small></div><span className={'mt-dot ' + (kiteConnected ? 'online' : '')}/></div><button className="mt-primary" onClick={() => setShowKiteConnect(true)}>{kiteConnected ? 'Reconnect Kite' : 'Login with Kite'}</button></section>
         <section className="mt-info-card"><h2>Application Account</h2><b>{user?.name || user?.email || 'Signed in'}</b><small>{user?.role || 'User'}</small><button className="mt-secondary" onClick={onSignOut}><Icon name="logout"/> Sign out</button></section>
         <section className="mt-info-card"><h2>Appearance</h2><div className="mt-setting-row"><div><b>Dark theme</b><small>Navy · Charcoal · Electric blue</small></div><span className="mt-badge live">ACTIVE</span></div></section>
       </>}
