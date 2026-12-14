@@ -19,6 +19,15 @@ function pnl(t) {
   if (!Number.isFinite(entry) || !Number.isFinite(exit) || !Number.isFinite(q)) return null;
   return (exit - entry) * q * (String(t.direction || 'BUY').toUpperCase() === 'SELL' ? -1 : 1);
 }
+function openPnl(t) {
+  const rawEntry = t.average_entry_price ?? t.entry_price;
+  const rawMark = t.last_price;
+  const rawQty = t.open_quantity ?? t.quantity;
+  if (rawEntry === null || rawEntry === undefined || rawMark === null || rawMark === undefined || rawQty === null || rawQty === undefined) return null;
+  const entry = Number(rawEntry), mark = Number(rawMark), q = Number(rawQty);
+  if (!Number.isFinite(entry) || !Number.isFinite(mark) || !Number.isFinite(q)) return null;
+  return (mark - entry) * q * (String(t.direction || 'BUY').toUpperCase() === 'SELL' ? -1 : 1);
+}
 function dateIST(v) {
   if (!v) return '';
   const d = new Date(v);
@@ -100,7 +109,8 @@ export default function MobileApp({ user, onSignOut }) {
     if (range === 'CUSTOM') { a = from; b = to; }
     return closed.filter((t) => { const day = dateIST(t.closed_at || t.updated_at || t.created_at); return day && (!a || day >= a) && (!b || day <= b); });
   }, [closed, range, from, to]);
-  const activePnl = open.reduce((s, t) => s + (Number(t.unrealized_pnl) || 0), 0);
+  const activePnlValues = open.map(openPnl).filter((v) => v !== null);
+  const activePnl = activePnlValues.reduce((s, v) => s + v, 0);
   const netHistorical = historical.reduce((s, t) => s + (pnl(t) || 0), 0);
   const kiteConnected = kite?.authenticated === true || kite?.session_configured === true || kite?.status === 'connected';
   const marketConnected = market?.connected === true || market?.state === 'connected';
@@ -126,11 +136,11 @@ export default function MobileApp({ user, onSignOut }) {
     catch (e) { setError(e.message); setBusy(false); }
   }
 
-  const list = filter === 'OPEN' ? open : filter === 'CLOSED' ? historical : trades.filter((t) => ['OPEN', 'CLOSED'].includes(status(t)));
+  const list = filter === 'OPEN' ? open : filter === 'CLOSED' ? historical : [...open, ...historical].sort((a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0));
   const nav = <nav className="mt-bottom-nav">{[['home','Home'],['trades','Active Trades'],['holdings','Holdings'],['settings','Settings']].map(([id,label]) => <button key={id} className={tab === id ? 'active' : ''} onClick={() => { setTab(id); setDetail(null); }}><Icon name={id}/><span>{label}</span></button>)}</nav>;
 
   function tradeCard(t, isClosed) {
-    const p = isClosed ? pnl(t) : (t.unrealized_pnl === undefined ? null : Number(t.unrealized_pnl));
+    const p = isClosed ? pnl(t) : openPnl(t);
     return <article className="mt-trade-card" key={t.trade_id} onClick={() => isClosed && setDetail(t)}>
       <div className="mt-card-head"><strong>{t.instrument_symbol || t.underlying || 'Trade'}</strong><span className={'mt-badge ' + (isClosed ? 'closed' : t.execution_mode === 'LIVE' ? 'live' : 'paper')}>{isClosed ? 'CLOSED' : t.execution_mode || 'PAPER'}</span></div>
       <div className="mt-trade-data"><span>Entry <b>{money(t.average_entry_price ?? t.entry_price)}</b></span><span>{isClosed ? 'Exit' : 'LTP'} <b>{money(isClosed ? (t.average_exit_price ?? t.exit_price) : t.last_price)}</b></span></div>
