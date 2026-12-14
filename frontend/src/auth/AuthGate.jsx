@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import App from '../App.jsx';
+import MobileApp from '../mobile/MobileApp.jsx';
 import './AuthGate.css';
 
 const API = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
@@ -103,6 +104,15 @@ export default function AuthGate() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [mobileLayout, setMobileLayout] = useState(() => window.matchMedia('(max-width: 760px)').matches);
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 760px)');
+    const update = () => setMobileLayout(media.matches);
+    update();
+    media.addEventListener?.('change', update);
+    return () => media.removeEventListener?.('change', update);
+  }, []);
 
   useEffect(() => {
     window.__tpUserRole = user?.role || '';
@@ -232,6 +242,6 @@ export default function AuthGate() {
   }
 
   return <div className="authenticated-app">
-    <App user={user} onSignOut={signOut} />
+    {mobileLayout ? <MobileApp user={user} onSignOut={signOut} /> : <App user={user} onSignOut={signOut} />}
   </div>;
 }
