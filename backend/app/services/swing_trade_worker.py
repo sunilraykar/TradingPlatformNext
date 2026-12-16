@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import threading
 from datetime import date, datetime
 from typing import Any
@@ -52,7 +53,7 @@ def _number(value: Any) -> float | None:
         result = float(raw)
     except (TypeError, ValueError):
         return None
-    return result if result == result and abs(result) != float("inf") else None
+    return result if math.isfinite(result) else None
 
 
 def _filtered_records(records: Any, *, side: str) -> list[dict[str, Any]]:
@@ -163,7 +164,7 @@ def refresh_swing_cache() -> None:
     response = get_apiplatform_client().get("/reports/idaddy-swing-live")
     payload = response.json()
     if not isinstance(payload, dict):
-        raise ValueError("APIPLATFORM Swing endpoint returned an unexpected payload.")
+        raise TypeError("APIPLATFORM Swing endpoint returned an unexpected payload.")
     bullish = _filtered_records(payload.get("bullish"), side="bullish")
     bearish = _filtered_records(payload.get("bearish"), side="bearish")
     bullish, bullish_incomplete = _evaluate_records(bullish, side="bullish")
