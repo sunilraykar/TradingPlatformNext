@@ -1223,17 +1223,17 @@ function SwingTradeSettings({ value, change }) {
         {(isCash || isFutures || isOptions) && select(prefix + 'Product', 'Product Type', isCash ? [['MIS','MIS — Intraday'],['CNC','CNC — Delivery']] : [['MIS','MIS — Intraday'],['NRML','NRML — Carry Forward']])}
         {(isCash || isFutures || isOptions) && select(prefix + 'OrderType', 'Order Type', [['MARKET','Market'],['LIMIT','Limit']])}
       </div>
-      {instrument === 'DISABLED' && <p className="settings-intro">This signal side will be ignored by the future Swing Trading execution engine.</p>}
+      {instrument === 'DISABLED' && <p className="settings-intro">This signal side will be ignored.</p>}{instrument !== 'DISABLED' && <p className="settings-intro">Automatic execution currently accepts OPTIONS with BUY CE (Bullish) or BUY PE (Bearish), ATM, nearest expiry, MIS and Market order. Other configurations are safely skipped.</p>}
       {isCash && side === 'Bearish' && <p className="settings-intro">Cash SELL orders require an intraday product or sufficient holdings for delivery. Order eligibility will be checked before execution.</p>}
     </section>;
   };
   return <div className="swing-trade-settings">
-    <p className="settings-intro">Configure Bullish and Bearish signals independently. These settings are saved to the existing application settings store; they do not place orders or activate an execution worker.</p>
+    <p className="settings-intro">Configure Bullish and Bearish signals independently. Settings are saved to the shared application settings store. PAPER mode currently supports automatic long-option entries when fresh Kite option quotes are available. LIVE mode is not yet enabled for Swing execution.</p>
     <section className="panel swing-common-card">
       <div className="panel-header"><div><div className="eyebrow">GLOBAL CONTROL</div><h3>Automatic Trading</h3></div></div>
       <div className="swing-common-grid">
-        {toggle('swingAutoTradingEnabled', 'Enable Swing automatic trading', 'Master switch for the future Swing Trading execution engine. Keep disabled until execution rules are tested.')}
-        {select('swingExecutionMode', 'Swing Execution Mode', [['PAPER','Paper Trading'],['LIVE','Live Trading']], 'Independent of the application-wide Trading Mode. Live execution must be explicitly enabled and validated by the execution layer.')}
+        {toggle('swingAutoTradingEnabled', 'Enable Swing automatic trading', 'Master switch for automatic Swing entries. Keep OFF until PAPER behavior has been validated.')}
+        {select('swingExecutionMode', 'Swing Execution Mode', [['PAPER','Paper Trading'],['LIVE','Live Trading']], 'PAPER is currently supported. LIVE is fail-closed until Swing-specific broker order reconciliation and exits are implemented.')}
       </div>
     </section>
     <div className="swing-sides-grid">{sideCard('Bullish','Bullish Signal Configuration','bullish')}{sideCard('Bearish','Bearish Signal Configuration','bearish')}</div>
