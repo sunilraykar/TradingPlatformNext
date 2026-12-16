@@ -204,7 +204,7 @@ async def lifespan(application: FastAPI):
     apiplatform_symbol_master_task = asyncio.create_task(
         run_startup_symbol_master_refresh(apiplatform_client)
     )
-    idaddy_blast_refresh_task = asyncio.create_task(run_idaddy_blast_refresh_scheduler())
+    idaddy_blast_refresh_task = asyncio.create_task(run_idaddy_blast_refresh_scheduler())\n    swing_trade_worker_task = asyncio.create_task(swing_trade_worker.run_swing_trade_worker())
     try:
         yield
     finally:
@@ -214,7 +214,7 @@ async def lifespan(application: FastAPI):
             autotrender_worker_task, autotrender_kite_execution_task, autotrender_exit_monitor_task,
             autotrender_snapshot_task, telegram_dispatch_task,
             notification_schedule_task, kite_trade_notification_task, portfolio_snapshot_task,
-            apiplatform_symbol_master_task, idaddy_blast_refresh_task,
+            apiplatform_symbol_master_task, idaddy_blast_refresh_task, swing_trade_worker_task,
         )
         for task in tasks:
             task.cancel()
