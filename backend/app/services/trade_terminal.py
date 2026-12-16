@@ -345,19 +345,22 @@ def create_trade(payload: dict[str, Any]) -> dict[str, Any]:
     try:
         setting_keys = (
             "targetStopLossStrategy", "defaultTargetPercent", "defaultTargetType",
+            "initialStopLossDistance", "initialStopLossType",
             "trailingDistance", "trailingDistanceType", "trailingTarget", "trailingTargetType",
         )
         with get_engine().connect() as conn:
             rows = conn.execute(
                 text("SELECT setting_key, setting_value FROM app_settings WHERE setting_key IN "
-                     "(:k0, :k1, :k2, :k3, :k4, :k5, :k6)"),
+                     "(:k0, :k1, :k2, :k3, :k4, :k5, :k6, :k7, :k8)"),
                 {f"k{i}": "ui." + key for i, key in enumerate(setting_keys)},
             ).mappings().all()
         config: dict[str, Any] = {
             "targetStopLossStrategy": "M-TTTS",
-            "defaultTargetPercent": 10,
+            "defaultTargetPercent": 15,
             "defaultTargetType": "PERCENTAGE",
-            "trailingDistance": 5,
+            "initialStopLossDistance": 10,
+            "initialStopLossType": "PERCENTAGE",
+            "trailingDistance": 10,
             "trailingDistanceType": "POINTS",
             "trailingTarget": 10,
             "trailingTargetType": "POINTS",
@@ -395,9 +398,13 @@ def create_trade(payload: dict[str, Any]) -> dict[str, Any]:
                     target_value = entry_value + (entry_value * target_amount / 100 if target_unit in {"PERCENTAGE", "PERCENT", "%"} else target_amount)
                     payload["target"] = round(target_value, 4)
                 stop_value = float(payload.get("stop_loss") or 0)
-                initial_distance = _distance_value(config.get("trailingDistance", 5), config.get("trailingDistanceType", "POINTS"), entry_value)
-                # M-TTTS intentionally has no initial stop-loss. Its stop is
-                # created only after the first target is reached and trailing activates.
+                initial_distance = _distance_value(
+                    config.get("initialStopLossDistance", 10),
+                    config.get("initialStopLossType", "PERCENTAGE"),
+                    entry_value,
+                )
+                # M-TTTS intentionally delays its automatic protective stop until
+                # the first target. Other strategies receive an initial SL at entry.
                 if strategy != "M-TTTS" and stop_value <= 0 and initial_distance > 0:
                     direction = str(payload.get("direction") or "BUY").upper()
                     initial_stop = entry_value - initial_distance if direction == "BUY" else entry_value + initial_distance
