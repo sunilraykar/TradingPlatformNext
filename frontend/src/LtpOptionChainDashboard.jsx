@@ -210,8 +210,7 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
             ['distance', side === 'bullish' ? 'SUPPORT DISTANCE' : 'RESISTANCE DISTANCE'],
             ['secondLevel', side === 'bullish' ? 'TARGET' : 'RESISTANCE'],
             ['starRating', 'STAR RATING'],
-            ['evaluation', 'ENTRY CHECK'],
-          ].map(([key, label]) => <th key={key}><button type="button" className="ltp-swing-sort-button" onClick={() => setSort((current) => ({ key, direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc' }))} aria-label={'Sort by ' + label} title={'Sort by ' + label}>{label}{sort.key === key ? (sort.direction === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</button></th>)}
+          ].map(([key, label]) => <th key={key}><button type="button" className="ltp-swing-sort-button" onClick={() => setSort((current) => ({ key, direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc' }))} aria-label={'Sort by ' + label} title={'Sort by ' + label}>{label}{sort.key === key ? (sort.direction === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</button></th>)}<th>ENTRY CHECK</th>
         </tr></thead>
         <tbody>{[...rows].sort((a, b) => {
           const valueFor = (row) => {
