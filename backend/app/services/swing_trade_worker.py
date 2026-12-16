@@ -7,7 +7,7 @@ import json
 import logging
 import math
 import threading
-from datetime import date, datetime
+from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -103,7 +103,7 @@ def _resolve_option_contracts(bullish: list[dict[str, Any]], bearish: list[dict[
     if not candidates:
         return {}
     results: dict[str, Any] = {}
-    today = date.today()
+    today = datetime.now(IST).date()
     with get_engine().connect() as connection:
         for key, (underlying, spot, option_type) in candidates.items():
             exchange = "BFO" if underlying in {"SENSEX", "BANKEX"} else "NFO"
