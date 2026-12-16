@@ -3076,3 +3076,27 @@
 .ltp-option-chain .ltp-contract-index-row>.ltp-contract-controls label{display:flex!important;flex-direction:column!important;flex:initial!important;min-width:0!important;width:100%!important;margin:0!important}
 .ltp-option-chain .ltp-contract-index-row>.ltp-contract-controls label select,.ltp-option-chain .ltp-contract-index-row>.ltp-contract-controls label input{display:block!important;width:100%!important;min-width:0!important;max-width:none!important;height:28px!important;min-height:28px!important;box-sizing:border-box!important}
 @media(max-width:1200px){.ltp-option-chain .ltp-contract-index-row{grid-template-columns:minmax(100px,1fr) minmax(160px,2fr) minmax(100px,1fr)!important}.ltp-option-chain .ltp-contract-index-row>.ltp-contract-controls{grid-column:1/-1!important}}
+
+
+/* Sort controls for all Swing Trade table columns. */
+.ltp-swing-sort-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  font-weight:800;
+  letter-spacing:inherit;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.ltp-swing-sort-button:hover,
+.ltp-swing-sort-button:focus-visible{
+  color:#e8fff5;
+  text-decoration:underline;
+  outline:none;
+}
