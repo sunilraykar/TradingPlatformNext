@@ -254,7 +254,7 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
             <td>{levelDistance === null ? '—' : number(levelDistance)}</td>
             <td>{number(secondLevel)}</td>
             <td><span className="ltp-swing-stars">{number(row[starField])}</span></td>
-            <td><span className={'ltp-swing-status ' + (row.evaluation?.status === 'READY_FOR_STRATEGY' ? 'strong' : 'wtt')}>{row.evaluation?.status === 'READY_FOR_STRATEGY' ? 'DATA READY' : 'CHECK DATA'}</span></td>
+            <td title={row.evaluation?.reason || 'Market data readiness has not been evaluated'}><span className={'ltp-swing-status ' + (row.evaluation?.market_condition === 'BREAK_DOWN' ? 'breakdown' : row.evaluation?.market_condition === 'BREAK_OUT' ? 'breakout' : row.evaluation?.status === 'READY_FOR_STRATEGY' ? 'strong' : 'wtt')}>{row.evaluation?.market_condition === 'BREAK_DOWN' ? 'BREAK DOWN' : row.evaluation?.market_condition === 'BREAK_OUT' ? 'BREAK OUT' : row.evaluation?.status === 'READY_FOR_STRATEGY' ? 'DATA READY' : 'CHECK DATA'}</span></td>
           </tr>;
         })}
         {!rows.length && <tr><td colSpan={10} className="ltp-swing-empty">{loading ? 'Loading live Swing Trade records…' : error ? 'Unable to load Swing Trade records.' : 'No records match the configured filters.'}</td></tr>}</tbody>
