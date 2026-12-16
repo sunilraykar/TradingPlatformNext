@@ -187,8 +187,8 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
           const levelDistance = Number.isFinite(cmpValue) && Number.isFinite(levelValue)
             ? (side === 'bullish' ? cmpValue - levelValue : levelValue - cmpValue)
             : null;
-          const firstLevel = side === 'bullish' ? row.S_OI_Reversal : row.S_OI_Reversal;
-          const secondLevel = side === 'bullish' ? row.R_OI_Reversal : row.R_OI_Reversal;
+          const firstLevel = row.S_OI_Reversal;
+          const secondLevel = row.R_OI_Reversal;
           return <tr key={row.symbol}>
             <td className="symbol"><button type="button" className="ltp-swing-symbol-link" onClick={() => onSymbolSelect?.(row.symbol)} title={`Open ${row.symbol} Option Chain`}>{row.symbol}</button></td><td>{number(row.lotSize)}</td>
             <td><span className={'ltp-swing-status ' + (status === 'STRONG' ? 'strong' : status === 'WTB' ? 'wtb' : status === 'WTT' ? 'wtt' : '')}>{status}</span></td>
@@ -199,7 +199,7 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
             <td><span className="ltp-swing-stars">{number(row[starField])}</span></td>
           </tr>;
         })}
-        {!rows.length && <tr><td colSpan={side === 'bullish' ? 8 : 7} className="ltp-swing-empty">{loading ? 'Loading live Swing Trade records…' : error ? 'Unable to load Swing Trade records.' : 'No records match the configured filters.'}</td></tr>}</tbody>
+        {!rows.length && <tr><td colSpan={8} className="ltp-swing-empty">{loading ? 'Loading live Swing Trade records…' : error ? 'Unable to load Swing Trade records.' : 'No records match the configured filters.'}</td></tr>}</tbody>
       </table>
     </div>
     <div className="ltp-swing-footnote">Filters: Star Rating 0–1 · Bullish status STRONG/WTT · Bearish status STRONG/WTB · Duplicate symbols retain the last qualifying API record · API order preserved.</div>
