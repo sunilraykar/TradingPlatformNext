@@ -1166,13 +1166,23 @@ function SystemLogsViewer() {
 
 function SwingTradeSettings({ value, change }) {
   const select = (key, label, options, help) => (
-    <label className="settings-control" key={key}>
+    <div className="settings-control swing-button-control" key={key}>
       <span>{label}</span>
-      <select value={value(key)} onChange={(event) => change(key, event.target.value)}>
-        {options.map(([optionValue, optionLabel]) => <option key={optionValue} value={optionValue}>{optionLabel}</option>)}
-      </select>
+      <div className="swing-choice-buttons" role="group" aria-label={label}>
+        {options.map(([optionValue, optionLabel]) => (
+          <button
+            className={`swing-choice-button ${String(value(key) ?? options[0][0]) === optionValue ? 'active' : ''}`}
+            type="button"
+            key={optionValue}
+            aria-pressed={String(value(key) ?? options[0][0]) === optionValue}
+            onClick={() => change(key, optionValue)}
+          >
+            {optionLabel}
+          </button>
+        ))}
+      </div>
       {help && <small>{help}</small>}
-    </label>
+    </div>
   );
   const input = (key, label, fallback, help, min = 0, step = '1') => (
     <label className="settings-control" key={key}>
