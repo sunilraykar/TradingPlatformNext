@@ -3774,3 +3774,93 @@ select,input,textarea{
   .swing-risk-fields,
   .swing-session-section .swing-common-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Swing Trade settings: denser desktop layout without changing controls or behaviour. */
+.swing-trade-settings {
+  gap: 10px;
+}
+.swing-trade-settings .settings-intro {
+  margin-bottom: 7px;
+}
+.swing-common-card,
+.swing-config-card {
+  padding: 11px 12px;
+}
+.swing-common-card .panel-header,
+.swing-config-card .panel-header {
+  margin-bottom: 9px;
+}
+.swing-common-card .panel-header h3,
+.swing-config-card .panel-header h3 {
+  font-size: 13px;
+}
+.swing-sides-grid {
+  gap: 10px;
+}
+.swing-config-card .settings-grid,
+.swing-common-card .settings-grid {
+  gap: 8px 12px;
+}
+.swing-trade-settings .settings-control {
+  gap: 3px;
+}
+.swing-trade-settings .settings-control > span,
+.swing-trade-settings .swing-button-control > span {
+  font-size: 10px;
+  line-height: 1.2;
+}
+.swing-trade-settings .settings-control input {
+  min-height: 30px;
+  height: 30px;
+  padding: 5px 8px;
+  font-size: 11px;
+}
+.swing-trade-settings .settings-control small,
+.swing-trade-settings .settings-toggle small {
+  margin-top: 2px;
+  font-size: 9px;
+  line-height: 1.25;
+}
+.swing-choice-buttons {
+  gap: 5px;
+  margin-top: 4px;
+}
+.swing-choice-button {
+  min-height: 29px;
+  padding: 5px 8px;
+  font-size: 10px;
+  line-height: 1.15;
+}
+.swing-common-grid {
+  gap: 8px 12px;
+}
+.swing-trade-settings .settings-toggle {
+  min-height: 38px;
+  padding: 7px 9px;
+  gap: 7px;
+}
+.swing-trade-settings .settings-toggle strong {
+  font-size: 10px;
+}
+.swing-risk-layout {
+  gap: 10px 12px;
+}
+.swing-risk-section {
+  padding: 10px;
+}
+.swing-risk-section h4 {
+  margin-bottom: 8px;
+  font-size: 10px;
+}
+.swing-risk-fields {
+  gap: 8px 10px;
+}
+.swing-risk-session-section .swing-common-grid,
+.swing-session-section .swing-common-grid {
+  margin-top: 8px;
+}
+@media (max-width: 760px) {
+  .swing-common-card,
+  .swing-config-card { padding: 10px; }
+}
