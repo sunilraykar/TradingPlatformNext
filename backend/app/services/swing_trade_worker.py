@@ -291,7 +291,6 @@ def _risk_price(entry: float, amount: Any, unit: Any, *, is_target: bool) -> flo
 
 def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
     """Create idempotent PAPER option-buy trades from confirmed reversal triggers."""
-    from datetime import date, timedelta
     from app.services.live_quotes import live_quotes
     from app.services import live_market_data, trade_terminal
 
@@ -421,6 +420,12 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
                     "instrument_token": token, "direction": "BUY", "quantity": quantity,
                     "entry_price": option_ltp, "target": target, "stop_loss": stop,
                     "trailing_strategy": strategy, "entry_signal_snapshot": signal_snapshot,
+                    "target_stop_loss_settings": {
+                        "trailingDistance": settings.get("swingTrailingDistance", 10),
+                        "trailingDistanceType": settings.get("swingTrailingUnit", "PERCENTAGE"),
+                        "trailingTarget": settings.get("swingTarget", 15),
+                        "trailingTargetType": settings.get("swingTargetUnit", "PERCENTAGE"),
+                    },
                     "notes": f"Automatic Swing {side} entry. Trigger: {signal_snapshot['trigger']}.",
                 })
                 active.append(trade)
