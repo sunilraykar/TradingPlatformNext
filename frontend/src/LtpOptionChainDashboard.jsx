@@ -252,7 +252,7 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
             <td><span className={'ltp-swing-status ' + (status === 'STRONG' ? 'strong' : status === 'WTB' ? 'wtb' : status === 'WTT' ? 'wtt' : '')}>{status}</span></td>
             <td className="cmp"><button type="button" className="ltp-swing-cmp-link" onClick={() => onStockSelect?.(row, side)} title={`Open ${row.symbol} stock order at its reversal price`}>{number(row['Price-S'])}</button></td>
             <td className="ltp-swing-option-contract" title={optionContracts[String(row.symbol || '').toUpperCase() + ':' + (side === 'bullish' ? 'CE' : 'PE')]?.expiry ? 'Nearest expiry · ' + optionContracts[String(row.symbol || '').toUpperCase() + ':' + (side === 'bullish' ? 'CE' : 'PE')].expiry : 'No listed option contract found'}>
-              {optionContracts[String(row.symbol || '').toUpperCase()]?.tradingsymbol || '—'}
+              {optionContracts[String(row.symbol || '').toUpperCase() + ':' + (side === 'bullish' ? 'CE' : 'PE')]?.tradingsymbol || '—'}
             </td>
             <td>{number(firstLevel)}</td>
             <td>{levelDistance === null ? '—' : number(levelDistance)}</td>
