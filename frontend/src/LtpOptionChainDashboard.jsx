@@ -210,6 +210,7 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
             ['distance', side === 'bullish' ? 'SUPPORT DISTANCE' : 'RESISTANCE DISTANCE'],
             ['secondLevel', side === 'bullish' ? 'TARGET' : 'RESISTANCE'],
             ['starRating', 'STAR RATING'],
+            ['evaluation', 'ENTRY CHECK'],
           ].map(([key, label]) => <th key={key}><button type="button" className="ltp-swing-sort-button" onClick={() => setSort((current) => ({ key, direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc' }))} aria-label={'Sort by ' + label} title={'Sort by ' + label}>{label}{sort.key === key ? (sort.direction === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</button></th>)}
         </tr></thead>
         <tbody>{[...rows].sort((a, b) => {
@@ -254,12 +255,13 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
             <td>{levelDistance === null ? '—' : number(levelDistance)}</td>
             <td>{number(secondLevel)}</td>
             <td><span className="ltp-swing-stars">{number(row[starField])}</span></td>
+            <td><span className={'ltp-swing-status ' + (row.evaluation?.status === 'READY_FOR_STRATEGY' ? 'strong' : 'wtt')}>{row.evaluation?.status === 'READY_FOR_STRATEGY' ? 'DATA READY' : 'CHECK DATA'}</span></td>
           </tr>;
         })}
-        {!rows.length && <tr><td colSpan={9} className="ltp-swing-empty">{loading ? 'Loading live Swing Trade records…' : error ? 'Unable to load Swing Trade records.' : 'No records match the configured filters.'}</td></tr>}</tbody>
+        {!rows.length && <tr><td colSpan={10} className="ltp-swing-empty">{loading ? 'Loading live Swing Trade records…' : error ? 'Unable to load Swing Trade records.' : 'No records match the configured filters.'}</td></tr>}</tbody>
       </table>
     </div>
-    <div className="ltp-swing-footnote">Filters: Star Rating 0–1 · Bullish status STRONG/WTT · Bearish status STRONG/WTB · Duplicate symbols retain the last qualifying API record · API order preserved.</div>
+    <div className="ltp-swing-footnote">Filters: Star Rating 0–1 · Bullish status STRONG/WTT · Bearish status STRONG/WTB · Entry check currently validates required market data only; strategy rules are not yet configured.</div>
   </section>;
 }
 
