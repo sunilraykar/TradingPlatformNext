@@ -176,21 +176,26 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
     </div>
     <div className="ltp-swing-table-wrap">
       <table className="ltp-swing-table">
-        <thead><tr><th>SYMBOL</th><th>LOT SIZE</th><th>STATUS [SHIFTING]</th><th>CMP</th><th>SUPPORT</th>{side === 'bullish' && <th>SUPPORT DISTANCE</th>}<th>TARGET</th><th>STAR RATING</th></tr></thead>
+        <thead><tr><th>SYMBOL</th><th>LOT SIZE</th><th>STATUS [SHIFTING]</th><th>CMP</th><th>{side === 'bullish' ? 'SUPPORT' : 'TARGET'}</th>{side === 'bullish' ? <th>SUPPORT DISTANCE</th> : <th>RESISTANCE DISTANCE</th>}<th>{side === 'bullish' ? 'TARGET' : 'RESISTANCE'}</th><th>STAR RATING</th></tr></thead>
         <tbody>{rows.map((row) => {
           const status = String(row[statusField] || '—').toUpperCase();
-          const cmpValue = Number(String(row['Price-S'] ?? '').replace(/,/g, ''));
-          const supportValue = Number(String(row.S_OI_Reversal ?? '').replace(/,/g, ''));
-          const supportDistance = Number.isFinite(cmpValue) && Number.isFinite(supportValue) && row['Price-S'] !== '' && row.S_OI_Reversal !== ''
-            ? cmpValue - supportValue
+          const cmpValue = row['Price-S'] === null || row['Price-S'] === undefined || row['Price-S'] === ''
+            ? null : Number(String(row['Price-S']).replace(/,/g, ''));
+          const levelValue = side === 'bullish'
+            ? (row.S_OI_Reversal === null || row.S_OI_Reversal === undefined || row.S_OI_Reversal === '' ? null : Number(String(row.S_OI_Reversal).replace(/,/g, '')))
+            : (row.R_OI_Reversal === null || row.R_OI_Reversal === undefined || row.R_OI_Reversal === '' ? null : Number(String(row.R_OI_Reversal).replace(/,/g, '')));
+          const levelDistance = Number.isFinite(cmpValue) && Number.isFinite(levelValue)
+            ? (side === 'bullish' ? cmpValue - levelValue : levelValue - cmpValue)
             : null;
+          const firstLevel = side === 'bullish' ? row.S_OI_Reversal : row.S_OI_Reversal;
+          const secondLevel = side === 'bullish' ? row.R_OI_Reversal : row.R_OI_Reversal;
           return <tr key={row.symbol}>
             <td className="symbol"><button type="button" className="ltp-swing-symbol-link" onClick={() => onSymbolSelect?.(row.symbol)} title={`Open ${row.symbol} Option Chain`}>{row.symbol}</button></td><td>{number(row.lotSize)}</td>
             <td><span className={'ltp-swing-status ' + (status === 'STRONG' ? 'strong' : status === 'WTB' ? 'wtb' : status === 'WTT' ? 'wtt' : '')}>{status}</span></td>
             <td className="cmp"><button type="button" className="ltp-swing-cmp-link" onClick={() => onStockSelect?.(row, side)} title={`Open ${row.symbol} stock order at its reversal price`}>{number(row['Price-S'])}</button></td>
-            <td>{number(row.S_OI_Reversal)}</td>
-            {side === 'bullish' && <td>{supportDistance === null ? '—' : number(supportDistance)}</td>}
-            <td>{number(row.R_OI_Reversal)}</td>
+            <td>{number(firstLevel)}</td>
+            <td>{levelDistance === null ? '—' : number(levelDistance)}</td>
+            <td>{number(secondLevel)}</td>
             <td><span className="ltp-swing-stars">{number(row[starField])}</span></td>
           </tr>;
         })}
