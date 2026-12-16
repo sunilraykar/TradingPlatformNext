@@ -2367,7 +2367,9 @@ export default function App({ user = null, onSignOut }) {
   const openAutoTrenderUnderlying = (value) => {
     const normalized = String(value || '').trim().toUpperCase();
     if (!DEFAULT_INDICES.includes(normalized)) return;
-    navigateApp({ index: normalized, autotrenderView: 'live', applicationTab: 'autotrender' });
+    // A drill-down must leave the aggregate dashboard and show the requested
+    // individual index. Without this flag, the previous All Indices view remains visible.
+    navigateApp({ index: normalized, showAllIndices: false, autotrenderView: 'live', applicationTab: 'autotrender' });
   };
 
   const login = async () => {
