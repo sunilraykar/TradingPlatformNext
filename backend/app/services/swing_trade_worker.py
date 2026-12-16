@@ -325,11 +325,17 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
     daily_trades = [trade for trade in all_trades if str(trade.get("created_at") or "").startswith(today.isoformat())]
     max_per_symbol = max(1, int(_number(settings.get("swingMaxTradesPerSymbol")) or 1))
     max_capital = _number(settings.get("swingMaxCapitalPerTrade")) or 50000
-    total_daily_loss = sum(
-        float(trade.get("gross_realized_pnl") or 0) +
-        (float(trade.get("last_price") or trade.get("entry_price") or 0) - float(trade.get("entry_price") or 0)) * int(trade.get("quantity") or 0)
-        for trade in all_trades if str(trade.get("created_at") or "").startswith(today.isoformat())
-    )
+    total_daily_loss = 0.0
+    for trade in all_trades:
+        if not str(trade.get("created_at") or "").startswith(today.isoformat()):
+            continue
+        if str(trade.get("status") or "OPEN").upper() == "OPEN":
+            entry = float(trade.get("entry_price") or 0)
+            last = float(trade.get("last_price") or entry)
+            quantity = int(trade.get("quantity") or 0)
+            total_daily_loss += (last - entry) * quantity
+        else:
+            total_daily_loss += float(trade.get("gross_realized_pnl") or 0)
     if total_daily_loss <= -abs(_number(settings.get("swingMaxDailyLoss")) or 5000):
         return
 
