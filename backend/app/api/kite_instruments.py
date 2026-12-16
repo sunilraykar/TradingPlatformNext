@@ -113,6 +113,59 @@ def find_derivative_contracts(underlying: str) -> dict[str, object]:
         raise HTTPException(status_code=503, detail="Unable to search the Kite futures instrument master") from exc
 
 
+class NearestOptionCandidate(BaseModel):
+    underlying: str
+    spot_price: float
+    option_type: str
+
+
+class NearestOptionsRequest(BaseModel):
+    candidates: list[NearestOptionCandidate]
+
+
+@router.post("/nearest-options")
+def find_nearest_options(payload: NearestOptionsRequest) -> dict[str, object]:
+    """Resolve ATM options for Swing Trade rows from the active Kite master."""
+    from datetime import date
+
+    today = date.today()
+    results: dict[str, object] = {}
+    with get_engine().connect() as connection:
+        for candidate in payload.candidates:
+            name = candidate.underlying.strip().upper()
+            side = candidate.option_type.strip().upper()
+            spot = float(candidate.spot_price)
+            if not name or side not in {"CE", "PE"} or spot <= 0:
+                results[name] = None
+                continue
+            exchange = "BFO" if name in {"SENSEX", "BANKEX"} else "NFO"
+            row = connection.execute(text("""
+                SELECT instrument_token, exchange, tradingsymbol, name, instrument_type,
+                       expiry, strike, lot_size, tick_size
+                FROM instruments
+                WHERE source = 'KITE' AND is_active = TRUE
+                  AND exchange = :exchange AND name = :underlying
+                  AND instrument_type = :option_type
+                  AND expiry >= :today AND strike IS NOT NULL
+                ORDER BY expiry ASC, ABS(strike - :spot) ASC, strike ASC,
+                         instrument_version DESC
+                LIMIT 1
+            """), {
+                "exchange": exchange, "underlying": name, "option_type": side,
+                "today": today, "spot": spot,
+            }).mappings().first()
+            if not row:
+                results[name] = None
+                continue
+            contract = dict(row)
+            contract["instrument_token"] = int(contract["instrument_token"])
+            contract["strike"] = float(contract["strike"])
+            contract["lot_size"] = int(contract["lot_size"] or 1)
+            contract["expiry"] = contract["expiry"].strftime("%d-%m-%Y") if hasattr(contract["expiry"], "strftime") else str(contract["expiry"])
+            results[name] = contract
+    return {"contracts": results}
+
+
 @router.get("/refresh-status")
 def refresh_status() -> dict[str, object]:
     """Return scheduler timing and the latest instrument-master refresh result."""
