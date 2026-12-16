@@ -135,21 +135,41 @@ def _resolve_option_contracts(bullish: list[dict[str, Any]], bearish: list[dict[
 
 
 def _evaluate_records(rows: list[dict[str, Any]], *, side: str) -> tuple[list[dict[str, Any]], int]:
-    """Perform data-readiness checks only; strategy entry rules are not yet defined."""
+    """Validate required prices while preserving provider breakout/breakdown states."""
     incomplete = 0
     evaluated = []
+    boundary_field = "S_OI_Reversal" if side == "bullish" else "R_OI_Reversal"
+    target_field = "R_OI_Reversal" if side == "bullish" else "S_OI_Reversal"
+    expected_condition = "BREAK DOWN" if side == "bullish" else "BREAK OUT"
+    condition_code = "BREAK_DOWN" if side == "bullish" else "BREAK_OUT"
+
     for row in rows:
         cmp_value = _number(row.get("Price-S"))
-        support = _number(row.get("S_OI_Reversal"))
-        target = _number(row.get("R_OI_Reversal"))
-        ready = cmp_value is not None and cmp_value > 0 and support is not None and target is not None
+        boundary_raw = row.get(boundary_field)
+        boundary_value = _number(boundary_raw)
+        target_value = _number(row.get(target_field))
+        boundary_text = str(boundary_raw or "").strip().upper()
+        market_condition = condition_code if boundary_text == expected_condition else None
+        boundary_valid = boundary_value is not None or market_condition is not None
+        ready = cmp_value is not None and cmp_value > 0 and target_value is not None and boundary_valid
+
         if not ready:
             incomplete += 1
+        if not ready:
+            reason = "CMP, target or support/resistance data is missing/invalid"
+        elif market_condition == "BREAK_DOWN":
+            reason = "CMP is already below support (provider reports Break Down)"
+        elif market_condition == "BREAK_OUT":
+            reason = "CMP is already above resistance (provider reports Break Out)"
+        else:
+            reason = "Required CMP and reversal levels are available"
+
         evaluated.append({
             **row,
             "evaluation": {
                 "status": "READY_FOR_STRATEGY" if ready else "INCOMPLETE_DATA",
-                "reason": "Required CMP and reversal levels are available" if ready else "CMP, support or target data is missing/invalid",
+                "market_condition": market_condition,
+                "reason": reason,
                 "strategy_evaluated": False,
                 "order_eligible": False,
             },
