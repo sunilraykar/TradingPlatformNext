@@ -204,7 +204,8 @@ async def lifespan(application: FastAPI):
     apiplatform_symbol_master_task = asyncio.create_task(
         run_startup_symbol_master_refresh(apiplatform_client)
     )
-    idaddy_blast_refresh_task = asyncio.create_task(run_idaddy_blast_refresh_scheduler())\n    swing_trade_worker_task = asyncio.create_task(swing_trade_worker.run_swing_trade_worker())
+    idaddy_blast_refresh_task = asyncio.create_task(run_idaddy_blast_refresh_scheduler())
+    swing_trade_worker_task = asyncio.create_task(swing_trade_worker.run_swing_trade_worker())
     try:
         yield
     finally:
