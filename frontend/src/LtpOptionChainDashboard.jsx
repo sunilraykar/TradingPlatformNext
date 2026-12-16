@@ -130,7 +130,7 @@ function OptionRow({ row, spot, quotes, instruments, maxima, activeReversal, onT
 }
 
 
-function SwingTradePanel({ onStockSelect }) {
+function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
   const [side, setSide] = useState('bullish');
   const [payload, setPayload] = useState({ bullish: [], bearish: [], counts: {} });
   const [loading, setLoading] = useState(true);
@@ -181,9 +181,9 @@ function SwingTradePanel({ onStockSelect }) {
         <tbody>{rows.map((row) => {
           const status = String(row[statusField] || '—').toUpperCase();
           return <tr key={row.symbol}>
-            <td className="symbol"><button type="button" className="ltp-swing-symbol-link" onClick={() => onStockSelect?.(row, side)} title={`Open ${row.symbol} stock order at its reversal price`}>{row.symbol}</button></td><td>{number(row.lotSize)}</td>
+            <td className="symbol"><button type="button" className="ltp-swing-symbol-link" onClick={() => onSymbolSelect?.(row.symbol)} title={`Open ${row.symbol} Option Chain`}>{row.symbol}</button></td><td>{number(row.lotSize)}</td>
             <td><span className={'ltp-swing-status ' + (status === 'STRONG' ? 'strong' : status === 'WTB' ? 'wtb' : status === 'WTT' ? 'wtt' : '')}>{status}</span></td>
-            <td className="cmp">{number(row['Price-S'])}</td><td>{row.S_OI_Reversal ?? '—'}</td><td>{row.R_OI_Reversal ?? '—'}</td><td>{number(row[oiField])}</td><td><span className="ltp-swing-stars">{number(row[starField])}</span></td>
+            <td className="cmp"><button type="button" className="ltp-swing-cmp-link" onClick={() => onStockSelect?.(row, side)} title={`Open ${row.symbol} stock order at its reversal price`}>{number(row['Price-S'])}</button></td><td>{row.S_OI_Reversal ?? '—'}</td><td>{row.R_OI_Reversal ?? '—'}</td><td>{number(row[oiField])}</td><td><span className="ltp-swing-stars">{number(row[starField])}</span></td>
           </tr>;
         })}
         {!rows.length && <tr><td colSpan="8" className="ltp-swing-empty">{loading ? 'Loading live Swing Trade records…' : error ? 'Unable to load Swing Trade records.' : 'No records match the configured filters.'}</td></tr>}</tbody>
@@ -747,7 +747,7 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
       </div>
     </div>}
 
-    {activeView === "blast" ? <BlastPanel onSymbolSelect={openSymbolOptionChain} /> : activeView === "swing-trade" ? <SwingTradePanel onStockSelect={openStockOrder} /> : <>
+    {activeView === "blast" ? <BlastPanel onSymbolSelect={openSymbolOptionChain} /> : activeView === "swing-trade" ? <SwingTradePanel onStockSelect={openStockOrder} onSymbolSelect={openSymbolOptionChain} /> : <>
     <section className="ltp-workspace">
       <article className="ltp-option-panel">
         <div className="ltp-table-scroll"><table className="ltp-option-table">
