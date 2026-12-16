@@ -425,9 +425,8 @@ def create_trade(payload: dict[str, Any]) -> dict[str, Any]:
                 return dict(existing)
     now = _now()
     source = str(payload.get("source") or "MANUAL").strip().upper()
-    # Entry signal snapshots are AutoTrender-only metadata. Strip the field
-    # before the trade enters the shared cache for every other trade source.
-    if source != "AUTOTRENDER":
+    # Preserve provider-specific entry context for both automated strategies.
+    if source not in {"AUTOTRENDER", "SWING"}:
         payload = {key: value for key, value in payload.items() if key != "entry_signal_snapshot"}
 
     trade = {
