@@ -355,7 +355,7 @@ def create_trade(payload: dict[str, Any]) -> dict[str, Any]:
                 {f"k{i}": "ui." + key for i, key in enumerate(setting_keys)},
             ).mappings().all()
         config: dict[str, Any] = {
-            "targetStopLossStrategy": "M-TTTS",
+            "targetStopLossStrategy": "M-FT-TSL",
             "defaultTargetPercent": 15,
             "defaultTargetType": "PERCENTAGE",
             "initialStopLossDistance": 10,
