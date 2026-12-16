@@ -162,7 +162,6 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
   };
   const starField = side === 'bullish' ? 'S_OI_BullishStarRating' : 'R_OI_BearishStarRating';
   const statusField = side === 'bullish' ? 'S_OI_Status' : 'R_OI_Status';
-  const oiField = side === 'bullish' ? 'S_OI' : 'R_OI';
   return <section className="ltp-swing-panel">
     <div className="ltp-swing-heading">
       <div><span>APIPLATFORM · IDADDY SWING LIVE</span><h2>Swing Trade Signals</h2></div>
@@ -177,16 +176,25 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
     </div>
     <div className="ltp-swing-table-wrap">
       <table className="ltp-swing-table">
-        <thead><tr><th>SYMBOL</th><th>LOT SIZE</th><th>STATUS [SHIFTING]</th><th>CMP</th><th>PUT H OI REVERSAL</th><th>CALL H OI REVERSAL</th><th>OI</th><th>STAR RATING</th></tr></thead>
+        <thead><tr><th>SYMBOL</th><th>LOT SIZE</th><th>STATUS [SHIFTING]</th><th>CMP</th><th>SUPPORT</th>{side === 'bullish' && <th>SUPPORT DISTANCE</th>}<th>TARGET</th><th>STAR RATING</th></tr></thead>
         <tbody>{rows.map((row) => {
           const status = String(row[statusField] || '—').toUpperCase();
+          const cmpValue = Number(String(row['Price-S'] ?? '').replace(/,/g, ''));
+          const supportValue = Number(String(row.S_OI_Reversal ?? '').replace(/,/g, ''));
+          const supportDistance = Number.isFinite(cmpValue) && Number.isFinite(supportValue) && row['Price-S'] !== '' && row.S_OI_Reversal !== ''
+            ? cmpValue - supportValue
+            : null;
           return <tr key={row.symbol}>
             <td className="symbol"><button type="button" className="ltp-swing-symbol-link" onClick={() => onSymbolSelect?.(row.symbol)} title={`Open ${row.symbol} Option Chain`}>{row.symbol}</button></td><td>{number(row.lotSize)}</td>
             <td><span className={'ltp-swing-status ' + (status === 'STRONG' ? 'strong' : status === 'WTB' ? 'wtb' : status === 'WTT' ? 'wtt' : '')}>{status}</span></td>
-            <td className="cmp"><button type="button" className="ltp-swing-cmp-link" onClick={() => onStockSelect?.(row, side)} title={`Open ${row.symbol} stock order at its reversal price`}>{number(row['Price-S'])}</button></td><td>{row.S_OI_Reversal ?? '—'}</td><td>{row.R_OI_Reversal ?? '—'}</td><td>{number(row[oiField])}</td><td><span className="ltp-swing-stars">{number(row[starField])}</span></td>
+            <td className="cmp"><button type="button" className="ltp-swing-cmp-link" onClick={() => onStockSelect?.(row, side)} title={`Open ${row.symbol} stock order at its reversal price`}>{number(row['Price-S'])}</button></td>
+            <td>{number(row.S_OI_Reversal)}</td>
+            {side === 'bullish' && <td>{supportDistance === null ? '—' : number(supportDistance)}</td>}
+            <td>{number(row.R_OI_Reversal)}</td>
+            <td><span className="ltp-swing-stars">{number(row[starField])}</span></td>
           </tr>;
         })}
-        {!rows.length && <tr><td colSpan="8" className="ltp-swing-empty">{loading ? 'Loading live Swing Trade records…' : error ? 'Unable to load Swing Trade records.' : 'No records match the configured filters.'}</td></tr>}</tbody>
+        {!rows.length && <tr><td colSpan={side === 'bullish' ? 8 : 7} className="ltp-swing-empty">{loading ? 'Loading live Swing Trade records…' : error ? 'Unable to load Swing Trade records.' : 'No records match the configured filters.'}</td></tr>}</tbody>
       </table>
     </div>
     <div className="ltp-swing-footnote">Filters: Star Rating 0–1 · Bullish status STRONG/WTT · Bearish status STRONG/WTB · Duplicate symbols retain the last qualifying API record · API order preserved.</div>
