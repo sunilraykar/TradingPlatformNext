@@ -132,6 +132,7 @@ function OptionRow({ row, spot, quotes, instruments, maxima, activeReversal, onT
 
 function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
   const [side, setSide] = useState('bullish');
+  const [sort, setSort] = useState({ key: 'symbol', direction: 'asc' });
   const [payload, setPayload] = useState({ bullish: [], bearish: [], counts: {} });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -176,17 +177,46 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
     </div>
     <div className="ltp-swing-table-wrap">
       <table className="ltp-swing-table">
-        <thead><tr><th>SYMBOL</th><th>LOT SIZE</th><th>STATUS [SHIFTING]</th><th>CMP</th><th>{side === 'bullish' ? 'SUPPORT' : 'TARGET'}</th>{side === 'bullish' ? <th>SUPPORT DISTANCE</th> : <th>RESISTANCE DISTANCE</th>}<th>{side === 'bullish' ? 'TARGET' : 'RESISTANCE'}</th><th>STAR RATING</th></tr></thead>
-        <tbody>{rows.map((row) => {
+        <thead><tr>
+          {[
+            ['symbol', 'SYMBOL'],
+            ['lotSize', 'LOT SIZE'],
+            ['status', 'STATUS [SHIFTING]'],
+            ['cmp', 'CMP'],
+            ['firstLevel', side === 'bullish' ? 'SUPPORT' : 'TARGET'],
+            ['distance', side === 'bullish' ? 'SUPPORT DISTANCE' : 'RESISTANCE DISTANCE'],
+            ['secondLevel', side === 'bullish' ? 'TARGET' : 'RESISTANCE'],
+            ['starRating', 'STAR RATING'],
+          ].map(([key, label]) => <th key={key}><button type="button" className="ltp-swing-sort-button" onClick={() => setSort((current) => ({ key, direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc' }))} aria-label={'Sort by ' + label} title={'Sort by ' + label}>{label}{sort.key === key ? (sort.direction === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</button></th>)}
+        </tr></thead>
+        <tbody>{[...rows].sort((a, b) => {
+          const valueFor = (row) => {
+            if (sort.key === 'symbol') return String(row.symbol || '').toUpperCase();
+            if (sort.key === 'lotSize') return n(row.lotSize);
+            if (sort.key === 'status') return String(row[statusField] || '').toUpperCase();
+            if (sort.key === 'cmp') return n(row['Price-S']);
+            if (sort.key === 'firstLevel') return n(row.S_OI_Reversal);
+            if (sort.key === 'secondLevel') return n(row.R_OI_Reversal);
+            if (sort.key === 'starRating') return n(row[starField]);
+            if (sort.key === 'distance') {
+              const cmp = n(row['Price-S']);
+              const level = n(side === 'bullish' ? row.S_OI_Reversal : row.R_OI_Reversal);
+              return cmp === null || level === null ? null : (side === 'bullish' ? cmp - level : level - cmp);
+            }
+            return null;
+          };
+          const av = valueFor(a), bv = valueFor(b);
+          if (av === null || av === '') return bv === null || bv === '' ? 0 : 1;
+          if (bv === null || bv === '') return -1;
+          const comparison = typeof av === 'number' && typeof bv === 'number'
+            ? av - bv : String(av).localeCompare(String(bv), undefined, { numeric: true, sensitivity: 'base' });
+          return sort.direction === 'asc' ? comparison : -comparison;
+        }).map((row) => {
           const status = String(row[statusField] || '—').toUpperCase();
-          const cmpValue = row['Price-S'] === null || row['Price-S'] === undefined || row['Price-S'] === ''
-            ? null : Number(String(row['Price-S']).replace(/,/g, ''));
-          const levelValue = side === 'bullish'
-            ? (row.S_OI_Reversal === null || row.S_OI_Reversal === undefined || row.S_OI_Reversal === '' ? null : Number(String(row.S_OI_Reversal).replace(/,/g, '')))
-            : (row.R_OI_Reversal === null || row.R_OI_Reversal === undefined || row.R_OI_Reversal === '' ? null : Number(String(row.R_OI_Reversal).replace(/,/g, '')));
-          const levelDistance = Number.isFinite(cmpValue) && Number.isFinite(levelValue)
-            ? (side === 'bullish' ? cmpValue - levelValue : levelValue - cmpValue)
-            : null;
+          const cmpValue = n(row['Price-S']);
+          const levelValue = n(side === 'bullish' ? row.S_OI_Reversal : row.R_OI_Reversal);
+          const levelDistance = cmpValue === null || levelValue === null
+            ? null : (side === 'bullish' ? cmpValue - levelValue : levelValue - cmpValue);
           const firstLevel = row.S_OI_Reversal;
           const secondLevel = row.R_OI_Reversal;
           return <tr key={row.symbol}>
