@@ -376,6 +376,10 @@ def create_trade(payload: dict[str, Any]) -> dict[str, Any]:
         strategy = str(payload.get("trailing_strategy") or config["targetStopLossStrategy"])
         if strategy not in {"L-FT-FSL", "M-FT-TSL", "M-TTTS", "H-PT-TSL"}:
             raise ValueError("Unsupported Target & Stop Loss Strategy in Settings")
+        supplied_risk = payload.get("target_stop_loss_settings") if isinstance(payload.get("target_stop_loss_settings"), dict) else {}
+        for risk_key in ("trailingDistance", "trailingDistanceType", "trailingTarget", "trailingTargetType"):
+            if risk_key in supplied_risk:
+                config[risk_key] = supplied_risk[risk_key]
         payload = {
             **payload,
             "trailing_strategy": strategy,
