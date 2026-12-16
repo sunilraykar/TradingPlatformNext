@@ -1163,6 +1163,94 @@ function SystemLogsViewer() {
   </div>;
 }
 
+
+function SwingTradeSettings({ value, change }) {
+  const select = (key, label, options, help) => (
+    <label className="settings-control" key={key}>
+      <span>{label}</span>
+      <select value={value(key)} onChange={(event) => change(key, event.target.value)}>
+        {options.map(([optionValue, optionLabel]) => <option key={optionValue} value={optionValue}>{optionLabel}</option>)}
+      </select>
+      {help && <small>{help}</small>}
+    </label>
+  );
+  const input = (key, label, fallback, help, min = 0, step = '1') => (
+    <label className="settings-control" key={key}>
+      <span>{label}</span>
+      <input type="number" min={min} step={step} value={value(key) ?? fallback} onChange={(event) => change(key, event.target.value)} />
+      {help && <small>{help}</small>}
+    </label>
+  );
+  const toggle = (key, label, help) => (
+    <label className="settings-toggle" key={key}>
+      <input type="checkbox" checked={Boolean(value(key))} onChange={(event) => change(key, event.target.checked)} />
+      <span><strong>{label}</strong>{help && <small>{help}</small>}</span>
+    </label>
+  );
+  const sideCard = (side, title, tone) => {
+    const prefix = 'swing' + side;
+    const instrument = value(prefix + 'Instrument');
+    const isOptions = instrument === 'OPTIONS';
+    const isFutures = instrument === 'FUTURES';
+    const isCash = instrument === 'CASH';
+    return <section className={'panel swing-config-card swing-config-' + tone} key={side}>
+      <div className="panel-header"><div><div className="eyebrow">{side === 'Bullish' ? '01 · LONG BIAS' : '02 · SHORT BIAS'}</div><h3>{title}</h3></div></div>
+      <div className="settings-grid">
+        {select(prefix + 'Instrument', 'Trade Instrument', [['CASH','Cash Equity'],['FUTURES','Futures'],['OPTIONS','Options'],['DISABLED','Disabled — Ignore signal']])}
+        {select(prefix + 'QuantityMode', 'Quantity Mode', [['FIXED','Fixed Quantity / Lots'],['CAPITAL','Capital Based']])}
+        {isOptions && <>
+          {select(prefix + 'OptionStrategy', 'Option Strategy', side === 'Bullish' ? [['BUY_CE','Buy CE'],['SELL_PE','Sell PE']] : [['BUY_PE','Buy PE'],['SELL_CE','Sell CE']])}
+          {select(prefix + 'StrikeSelection', 'Strike Selection', [['ATM','ATM'],['ITM1','ITM 1'],['ITM2','ITM 2'],['OTM1','OTM 1'],['OTM2','OTM 2']])}
+          {select(prefix + 'Expiry', 'Option Expiry', [['NEAREST','Nearest Expiry'],['NEXT','Next Expiry'],['SPECIFIC','Specific Expiry']])}
+          {value(prefix + 'Expiry') === 'SPECIFIC' && <label className="settings-control"><span>Specific Expiry Date</span><input type="date" value={value(prefix + 'SpecificExpiry') || ''} onChange={(event) => change(prefix + 'SpecificExpiry', event.target.value)} /></label>}
+        </>}
+        {isFutures && <>
+          {select(prefix + 'Expiry', 'Futures Expiry', [['NEAREST','Nearest Expiry'],['NEXT','Next Expiry'],['SPECIFIC','Specific Expiry']])}
+          {value(prefix + 'Expiry') === 'SPECIFIC' && <label className="settings-control"><span>Specific Expiry Date</span><input type="date" value={value(prefix + 'SpecificExpiry') || ''} onChange={(event) => change(prefix + 'SpecificExpiry', event.target.value)} /></label>}
+        </>}
+        {(isCash || isFutures || isOptions) && value(prefix + 'QuantityMode') === 'FIXED' && input(prefix + 'Quantity', isCash ? 'Quantity (Shares)' : 'Quantity (Lots)', 1, 'Number of shares or lots.', 1)}
+        {(isCash || isFutures || isOptions) && value(prefix + 'QuantityMode') === 'CAPITAL' && input(prefix + 'Capital', 'Capital Allocation (₹)', 50000, 'Maximum capital allocated to this signal.', 1, '100')}
+        {(isCash || isFutures || isOptions) && select(prefix + 'Product', 'Product Type', isCash ? [['MIS','MIS — Intraday'],['CNC','CNC — Delivery']] : [['MIS','MIS — Intraday'],['NRML','NRML — Carry Forward']])}
+        {(isCash || isFutures || isOptions) && select(prefix + 'OrderType', 'Order Type', [['MARKET','Market'],['LIMIT','Limit']])}
+      </div>
+      {instrument === 'DISABLED' && <p className="settings-intro">This signal side will be ignored by the future Swing Trading execution engine.</p>}
+      {isCash && side === 'Bearish' && <p className="settings-intro">Cash SELL orders require an intraday product or sufficient holdings for delivery. Order eligibility will be checked before execution.</p>}
+    </section>;
+  };
+  return <div className="swing-trade-settings">
+    <p className="settings-intro">Configure Bullish and Bearish signals independently. These settings are saved to the existing application settings store; they do not place orders or activate an execution worker.</p>
+    <section className="panel swing-common-card">
+      <div className="panel-header"><div><div className="eyebrow">GLOBAL CONTROL</div><h3>Automatic Trading</h3></div></div>
+      <div className="swing-common-grid">
+        {toggle('swingAutoTradingEnabled', 'Enable Swing automatic trading', 'Master switch for the future Swing Trading execution engine. Keep disabled until execution rules are tested.')}
+        {select('swingExecutionMode', 'Swing Execution Mode', [['PAPER','Paper Trading'],['LIVE','Live Trading']], 'Independent of the application-wide Trading Mode. Live execution must be explicitly enabled and validated by the execution layer.')}
+      </div>
+    </section>
+    <div className="swing-sides-grid">{sideCard('Bullish','Bullish Signal Configuration','bullish')}{sideCard('Bearish','Bearish Signal Configuration','bearish')}</div>
+    <section className="panel swing-common-card">
+      <div className="panel-header"><div><div className="eyebrow">SHARED LIMITS</div><h3>Risk Management</h3></div></div>
+      <div className="settings-grid">
+        {input('swingMaxConcurrentTrades','Maximum Concurrent Trades',5,'Maximum number of simultaneously open Swing trades.',1)}
+        {input('swingMaxCapitalPerTrade','Maximum Capital per Trade (₹)',50000,'Hard capital ceiling per new Swing trade.',1,'100')}
+        {input('swingMaxDailyLoss','Maximum Daily Loss (₹)',5000,'Block new Swing entries after this realized + unrealized loss threshold.',1,'100')}
+        {input('swingStopLoss','Initial Stop Loss',10,'Initial stop-loss distance.',0.01,'any')}
+        {select('swingStopLossUnit','Stop Loss Unit',[['PERCENTAGE','Percentage (%)'],['POINTS','Points']])}
+        {input('swingTarget','Target',15,'Initial target distance.',0.01,'any')}
+        {select('swingTargetUnit','Target Unit',[['PERCENTAGE','Percentage (%)'],['POINTS','Points']])}
+        {input('swingTrailingDistance','Trailing SL Distance',10,'Distance maintained behind the best favourable price.',0.01,'any')}
+        {select('swingTrailingUnit','Trailing SL Unit',[['PERCENTAGE','Percentage (%)'],['POINTS','Points']])}
+        {input('swingMaxTradesPerSymbol','Maximum Trades per Symbol',1,'Prevents repeated entries in the same underlying.',1)}
+        <label className="settings-control"><span>Entry Start Time (IST)</span><input type="time" value={value('swingEntryStartTime') || '09:30'} onChange={(event) => change('swingEntryStartTime', event.target.value)} /></label>
+        <label className="settings-control"><span>Entry Cutoff Time (IST)</span><input type="time" value={value('swingEntryEndTime') || '15:00'} onChange={(event) => change('swingEntryEndTime', event.target.value)} /></label>
+      </div>
+      <div className="swing-common-grid">
+        {toggle('swingTrailingEnabled','Enable Trailing Stop Loss','Trail the stop in the protective direction after entry.')}
+        {toggle('swingReentryEnabled','Allow Re-entry','Allow another trade after a previous trade in the same symbol has closed, subject to all limits.')}
+      </div>
+    </section>
+  </div>;
+}
+
 function SettingsPanel() {
   const [tab, setTab] = useState('market-intelligence');
   const [securityTab, setSecurityTab] = useState('sessions');
@@ -1191,6 +1279,42 @@ function SettingsPanel() {
       kiteSessionResetTimezone: 'Asia/Kolkata',
       tradingAccounts: [],
       portfolios: [],
+      swingAutoTradingEnabled: false,
+      swingExecutionMode: 'PAPER',
+      swingBullishInstrument: 'OPTIONS',
+      swingBullishQuantityMode: 'FIXED',
+      swingBullishOptionStrategy: 'BUY_CE',
+      swingBullishStrikeSelection: 'ATM',
+      swingBullishExpiry: 'NEAREST',
+      swingBullishSpecificExpiry: '',
+      swingBullishQuantity: '1',
+      swingBullishCapital: '50000',
+      swingBullishProduct: 'MIS',
+      swingBullishOrderType: 'MARKET',
+      swingBearishInstrument: 'OPTIONS',
+      swingBearishQuantityMode: 'FIXED',
+      swingBearishOptionStrategy: 'BUY_PE',
+      swingBearishStrikeSelection: 'ATM',
+      swingBearishExpiry: 'NEAREST',
+      swingBearishSpecificExpiry: '',
+      swingBearishQuantity: '1',
+      swingBearishCapital: '50000',
+      swingBearishProduct: 'MIS',
+      swingBearishOrderType: 'MARKET',
+      swingMaxConcurrentTrades: '5',
+      swingMaxCapitalPerTrade: '50000',
+      swingMaxDailyLoss: '5000',
+      swingStopLoss: '10',
+      swingStopLossUnit: 'PERCENTAGE',
+      swingTarget: '15',
+      swingTargetUnit: 'PERCENTAGE',
+      swingTrailingDistance: '10',
+      swingTrailingUnit: 'PERCENTAGE',
+      swingMaxTradesPerSymbol: '1',
+      swingEntryStartTime: '09:30',
+      swingEntryEndTime: '15:00',
+      swingTrailingEnabled: true,
+      swingReentryEnabled: false,
     });
     return values;
   }, []);
@@ -1296,7 +1420,7 @@ function SettingsPanel() {
         {fieldControl(['portfolioBaseCurrency','Base Currency','select','INR','','INR|INR'])}
         {fieldControl(['portfolioDescription','Portfolio Description','text','','Optional description.'])}
       </div><div className="settings-actions"><button type="button" className="button secondary" onClick={addPortfolio}>Add Portfolio</button></div><div className="settings-record-list"><h3>Configured Portfolios ({(value('portfolios') || []).length})</h3>{(value('portfolios') || []).map((portfolio) => <div key={portfolio.portfolioId}><span><strong>{portfolio.name}</strong><small>{portfolio.accountName} · {portfolio.baseCurrency} · {portfolio.status}</small></span><button type="button" className="button secondary" onClick={() => removePortfolio(portfolio.portfolioId)}>Remove</button></div>)}{!(value('portfolios') || []).length && <p className="settings-intro">No Portfolios added yet.</p>}</div></>}
-      {tab === 'market-intelligence' && <><h2>Market Intelligence</h2><div className="settings-grid">{SETTINGS_FIELDS['market-intelligence'].map(fieldControl)}</div></>}
+      {tab === 'market-intelligence' && <><h2>Market Intelligence</h2><div className="settings-grid">{SETTINGS_FIELDS['market-intelligence'].map(fieldControl)}</div><h2 className="swing-settings-title">Swing Trade Settings</h2><SwingTradeSettings value={value} change={change} /></>}
       {tab === 'option-chain' && <><h2>Option Chain</h2><div className="settings-grid">{SETTINGS_FIELDS['option-chain'].map(fieldControl)}</div><div className="settings-grid">
         {fieldControl(['kiteUnderlying','Default Option Chain Underlying','select','NIFTY','','NIFTY|NIFTY;BANKNIFTY|BANKNIFTY;FINNIFTY|FINNIFTY;SENSEX|SENSEX'])}
         {fieldControl(['kiteStrikeCount','Strikes Each Side','select',10,'Number of strikes on either side.',['5|5','10|10','15|15','20|20','30|30']])}
