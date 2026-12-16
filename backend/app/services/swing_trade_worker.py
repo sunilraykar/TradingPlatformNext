@@ -235,6 +235,8 @@ async def run_swing_trade_worker() -> None:
     while True:
         try:
             await asyncio.to_thread(refresh_swing_cache)
+            snapshot = get_swing_snapshot()
+            await asyncio.to_thread(_execute_paper_entries, snapshot)
         except (APIPLATFORMClientError, APIPLATFORMAuthError) as exc:
             logger.warning("APIPLATFORM Swing worker refresh failed: %s", exc)
             _record_refresh_error(exc)
@@ -245,3 +247,186 @@ async def run_swing_trade_worker() -> None:
         with _cache_lock:
             _cache["processing_interval_seconds"] = interval
         await asyncio.sleep(interval)
+
+
+def _read_swing_settings() -> dict[str, Any]:
+    """Load the persisted Swing controls from the shared application settings."""
+    with get_engine().connect() as connection:
+        rows = connection.execute(text(
+            "SELECT setting_key, setting_value FROM app_settings WHERE setting_key LIKE 'ui.swing%'"
+        )).mappings().all()
+    settings: dict[str, Any] = {}
+    for row in rows:
+        value = row["setting_value"]
+        if isinstance(value, str):
+            try:
+                value = json.loads(value)
+            except (TypeError, ValueError):
+                pass
+        settings[str(row["setting_key"])[3:]] = value
+    return settings
+
+
+def _as_bool(value: Any) -> bool:
+    if isinstance(value, bool):
+        return value
+    return str(value).strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _time_allowed(settings: dict[str, Any]) -> bool:
+    now = datetime.now(IST).strftime("%H:%M")
+    start = str(settings.get("swingEntryStartTime") or "09:30")
+    end = str(settings.get("swingEntryEndTime") or "15:00")
+    return bool(len(start) == 5 and len(end) == 5 and start <= now < end)
+
+
+def _risk_price(entry: float, amount: Any, unit: Any, *, is_target: bool) -> float:
+    distance = _number(amount)
+    if distance is None or distance <= 0:
+        raise ValueError("Swing stop-loss and target distances must be greater than zero")
+    if str(unit or "PERCENTAGE").upper() in {"PERCENTAGE", "PERCENT", "%"}:
+        distance = entry * distance / 100.0
+    return round(entry + distance if is_target else max(0.01, entry - distance), 4)
+
+
+def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
+    """Create idempotent PAPER option-buy trades from confirmed reversal triggers."""
+    from datetime import date, timedelta
+    from app.services.live_quotes import live_quotes
+    from app.services import live_market_data, trade_terminal
+
+    settings = _read_swing_settings()
+    if not _as_bool(settings.get("swingAutoTradingEnabled", False)):
+        return
+    if str(settings.get("swingExecutionMode") or "PAPER").upper() != "PAPER":
+        # LIVE is deliberately fail-closed until the generic Kite order lifecycle
+        # supports Swing-specific intent, reconciliation and exits.
+        return
+    if snapshot.get("stale") or not snapshot.get("updated_at"):
+        return
+    try:
+        updated_at = datetime.fromisoformat(str(snapshot["updated_at"]))
+        if updated_at.tzinfo is None:
+            updated_at = updated_at.replace(tzinfo=IST)
+        if (datetime.now(IST) - updated_at.astimezone(IST)).total_seconds() > 30:
+            return
+    except (TypeError, ValueError):
+        return
+    if not _time_allowed(settings):
+        return
+
+    all_trades = trade_terminal.list_trades(source="SWING")
+    active = [trade for trade in all_trades if str(trade.get("status") or "OPEN").upper() == "OPEN"]
+    max_open = max(1, int(_number(settings.get("swingMaxConcurrentTrades")) or 5))
+    if len(active) >= max_open:
+        return
+
+    today = datetime.now(IST).date()
+    day_start = datetime.combine(today, datetime.min.time(), tzinfo=IST)
+    daily_trades = [trade for trade in all_trades if str(trade.get("created_at") or "").startswith(today.isoformat())]
+    max_per_symbol = max(1, int(_number(settings.get("swingMaxTradesPerSymbol")) or 1))
+    max_capital = _number(settings.get("swingMaxCapitalPerTrade")) or 50000
+    total_daily_loss = sum(
+        float(trade.get("gross_realized_pnl") or 0) +
+        (float(trade.get("last_price") or trade.get("entry_price") or 0) - float(trade.get("entry_price") or 0)) * int(trade.get("quantity") or 0)
+        for trade in all_trades if str(trade.get("created_at") or "").startswith(today.isoformat())
+    )
+    if total_daily_loss <= -abs(_number(settings.get("swingMaxDailyLoss")) or 5000):
+        return
+
+    for side, rows, opt_type in (("bullish", snapshot.get("bullish") or [], "CE"),
+                                 ("bearish", snapshot.get("bearish") or [], "PE")):
+        prefix = "swing" + side.title()
+        if str(settings.get(prefix + "Instrument") or "OPTIONS").upper() != "OPTIONS":
+            continue
+        # Current supported path is long options only: BUY CE / BUY PE, MIS, MARKET.
+        expected_strategy = "BUY_CE" if side == "bullish" else "BUY_PE"
+        if (str(settings.get(prefix + "OptionStrategy") or expected_strategy).upper() != expected_strategy
+                or str(settings.get(prefix + "Product") or "MIS").upper() != "MIS"
+                or str(settings.get(prefix + "OrderType") or "MARKET").upper() != "MARKET"
+                or str(settings.get(prefix + "StrikeSelection") or "ATM").upper() != "ATM"
+                or str(settings.get(prefix + "Expiry") or "NEAREST").upper() != "NEAREST"):
+            continue
+        if not _as_bool(settings.get("swingTrailingEnabled", True)):
+            strategy = "L-FT-FSL"
+        else:
+            # The terminal's M-FT-TSL uses its globally configured trailing distance.
+            strategy = "M-FT-TSL"
+
+        for row in rows:
+            symbol = str(row.get("symbol") or "").upper()
+            cmp_value = _number(row.get("Price-S"))
+            boundary = _number(row.get("S_OI_Reversal" if side == "bullish" else "R_OI_Reversal"))
+            target_level = _number(row.get("R_OI_Reversal" if side == "bullish" else "S_OI_Reversal"))
+            triggered = cmp_value is not None and boundary is not None and (
+                cmp_value <= boundary if side == "bullish" else cmp_value >= boundary
+            )
+            if not triggered or not symbol:
+                continue
+            if sum(1 for trade in daily_trades if str(trade.get("underlying") or "").upper() == symbol) >= max_per_symbol:
+                continue
+            contract = (snapshot.get("option_contracts") or {}).get(symbol + ":" + opt_type)
+            if not isinstance(contract, dict):
+                continue
+            token = int(contract.get("instrument_token") or 0)
+            if token <= 0:
+                continue
+            live_market_data.subscribe([token], mode="quote")
+            quote = live_quotes.get(token)
+            if not quote:
+                continue
+            try:
+                received = datetime.fromisoformat(str(quote.get("received_at") or "").replace("Z", "+00:00"))
+                if received.tzinfo is None:
+                    received = received.replace(tzinfo=IST)
+                if (datetime.now(IST) - received.astimezone(IST)).total_seconds() > 15:
+                    continue
+                option_ltp = float(quote.get("last_price") or 0)
+            except (TypeError, ValueError):
+                continue
+            if option_ltp <= 0:
+                continue
+
+            lot_size = max(1, int(contract.get("lot_size") or 1))
+            quantity_mode = str(settings.get(prefix + "QuantityMode") or "FIXED").upper()
+            if quantity_mode == "CAPITAL":
+                allocation = min(max_capital, _number(settings.get(prefix + "Capital")) or max_capital)
+                lots = int(allocation // (option_ltp * lot_size))
+            else:
+                lots = int(_number(settings.get(prefix + "Quantity")) or 1)
+            quantity = lots * lot_size
+            if quantity <= 0 or quantity * option_ltp > max_capital:
+                continue
+            if len(active) >= max_open:
+                return
+            stop = _risk_price(option_ltp, settings.get("swingStopLoss", 10),
+                               settings.get("swingStopLossUnit", "PERCENTAGE"), is_target=False)
+            target = _risk_price(option_ltp, settings.get("swingTarget", 15),
+                                 settings.get("swingTargetUnit", "PERCENTAGE"), is_target=True)
+            expiry_key = today.strftime("%Y%m%d")
+            idempotency = f"swing:{expiry_key}:{symbol}:{side}:{token}"
+            signal_snapshot = {
+                "side": side.upper(), "underlying_cmp": cmp_value, "trigger_level": boundary,
+                "opposite_level": target_level, "provider_status": row.get("S_OI_Status" if side == "bullish" else "R_OI_Status"),
+                "star_rating": row.get("S_OI_BullishStarRating" if side == "bullish" else "R_OI_BearishStarRating"),
+                "trigger": "CMP <= SUPPORT" if side == "bullish" else "CMP >= RESISTANCE",
+                "triggered_at": datetime.now(IST).isoformat(), "option_ltp": option_ltp,
+                "option_quote_received_at": quote.get("received_at"),
+            }
+            try:
+                trade = trade_terminal.create_trade({
+                    "idempotency_key": idempotency, "execution_mode": "PAPER", "source": "SWING",
+                    "strategy": "Swing " + side.title(), "underlying": symbol,
+                    "instrument_symbol": contract.get("tradingsymbol"), "exchange": contract.get("exchange"),
+                    "instrument_token": token, "direction": "BUY", "quantity": quantity,
+                    "entry_price": option_ltp, "target": target, "stop_loss": stop,
+                    "trailing_strategy": strategy, "entry_signal_snapshot": signal_snapshot,
+                    "notes": f"Automatic Swing {side} entry. Trigger: {signal_snapshot['trigger']}.",
+                })
+                active.append(trade)
+                daily_trades.append(trade)
+                logger.info("Swing PAPER trade created: %s %s x%s", symbol, contract.get("tradingsymbol"), quantity)
+            except Exception:
+                logger.exception("Swing PAPER entry failed for %s (%s)", symbol, side)
+
+
