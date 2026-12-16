@@ -48,6 +48,7 @@ from app.services import (
     notification_scheduler,
     paper_option_market_close,
     system_alerts,
+    swing_trade_worker,
     telegram_dispatcher,
     trade_terminal,
 )
