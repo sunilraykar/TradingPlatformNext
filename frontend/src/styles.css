@@ -3659,3 +3659,59 @@ select,input,textarea{
   .swing-common-grid { grid-template-columns: minmax(0, 1fr); }
   .swing-config-card, .swing-common-card { padding: 12px; }
 }
+
+
+/* Button-based choices for Swing Trade settings */
+.swing-button-control { min-width: 0; }
+.swing-choice-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 7px;
+}
+.swing-choice-button {
+  appearance: none;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 7px;
+  background: var(--surface, #fff);
+  color: var(--text, #334155);
+  padding: 8px 12px;
+  min-height: 36px;
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.swing-choice-button:hover {
+  border-color: var(--accent, #64748b);
+}
+.swing-choice-button.active {
+  border-color: var(--accent, #2563eb);
+  background: var(--accent-soft, #e8efff);
+  color: var(--accent-strong, #1d4ed8);
+  font-weight: 650;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.swing-config-bullish .swing-choice-button.active {
+  border-color: #168348;
+  background: #e8f6ee;
+  color: #126b3b;
+}
+.swing-config-bearish .swing-choice-button.active {
+  border-color: #c23d46;
+  background: #fff0f0;
+  color: #a92e38;
+}
+.swing-choice-button:focus-visible {
+  outline: 2px solid var(--accent, #2563eb);
+  outline-offset: 2px;
+}
+.swing-choice-button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+@media (max-width: 640px) {
+  .swing-choice-buttons { gap: 6px; }
+  .swing-choice-button { padding: 7px 10px; }
+}
