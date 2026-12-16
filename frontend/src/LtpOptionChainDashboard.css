@@ -1226,6 +1226,25 @@
 .ltp-swing-symbol-link{display:inline;padding:0;border:0;background:transparent;color:#65aaff;font:inherit;font-weight:800;text-align:left;cursor:pointer;text-decoration:none}
 .ltp-swing-symbol-link:hover,.ltp-swing-symbol-link:focus-visible{color:#9bc9ff;text-decoration:underline;outline:none}
 
+/* CMP retains the former stock-order drill-down; symbol opens Option Chain. */
+.ltp-swing-cmp-link{
+  display:inline;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  font-weight:800;
+  cursor:pointer;
+  text-decoration:none;
+}
+.ltp-swing-cmp-link:hover,
+.ltp-swing-cmp-link:focus-visible{
+  color:#9bc9ff;
+  text-decoration:underline;
+  outline:none;
+}
+
 
 /* Keep call-side and put-side reversal values consistent at 12px. */
 .ltp-option-chain .ltp-option-table .ltp-reversal{
