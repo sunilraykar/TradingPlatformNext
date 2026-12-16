@@ -1237,25 +1237,37 @@ function SwingTradeSettings({ value, change }) {
       </div>
     </section>
     <div className="swing-sides-grid">{sideCard('Bullish','Bullish Signal Configuration','bullish')}{sideCard('Bearish','Bearish Signal Configuration','bearish')}</div>
-    <section className="panel swing-common-card">
+    <section className="panel swing-common-card swing-risk-panel">
       <div className="panel-header"><div><div className="eyebrow">SHARED LIMITS</div><h3>Risk Management</h3></div></div>
-      <div className="settings-grid">
-        {input('swingMaxConcurrentTrades','Maximum Concurrent Trades',5,'Maximum number of simultaneously open Swing trades.',1)}
-        {input('swingMaxCapitalPerTrade','Maximum Capital per Trade (₹)',50000,'Hard capital ceiling per new Swing trade.',1,'100')}
-        {input('swingMaxDailyLoss','Maximum Daily Loss (₹)',5000,'Block new Swing entries after this realized + unrealized loss threshold.',1,'100')}
-        {input('swingStopLoss','Initial Stop Loss',10,'Initial stop-loss distance.',0.01,'any')}
-        {select('swingStopLossUnit','Stop Loss Unit',[['PERCENTAGE','Percentage (%)'],['POINTS','Points']])}
-        {input('swingTarget','Target',15,'Initial target distance.',0.01,'any')}
-        {select('swingTargetUnit','Target Unit',[['PERCENTAGE','Percentage (%)'],['POINTS','Points']])}
-        {input('swingTrailingDistance','Trailing SL Distance',10,'Distance maintained behind the best favourable price.',0.01,'any')}
-        {select('swingTrailingUnit','Trailing SL Unit',[['PERCENTAGE','Percentage (%)'],['POINTS','Points']])}
-        {input('swingMaxTradesPerSymbol','Maximum Trades per Symbol',1,'Prevents repeated entries in the same underlying.',1)}
-        <label className="settings-control"><span>Entry Start Time (IST)</span><input type="time" value={value('swingEntryStartTime') || '09:30'} onChange={(event) => change('swingEntryStartTime', event.target.value)} /></label>
-        <label className="settings-control"><span>Entry Cutoff Time (IST)</span><input type="time" value={value('swingEntryEndTime') || '15:00'} onChange={(event) => change('swingEntryEndTime', event.target.value)} /></label>
-      </div>
-      <div className="swing-common-grid">
-        {toggle('swingTrailingEnabled','Enable Trailing Stop Loss','Trail the stop in the protective direction after entry.')}
-        {toggle('swingReentryEnabled','Allow Re-entry','Allow another trade after a previous trade in the same symbol has closed, subject to all limits.')}
+      <div className="swing-risk-layout">
+        <section className="swing-risk-section">
+          <h4>Trade Limits</h4>
+          <div className="swing-risk-fields">
+            {input('swingMaxConcurrentTrades','Maximum Concurrent Trades',5,'Maximum number of simultaneously open Swing trades.',1)}
+            {input('swingMaxCapitalPerTrade','Maximum Capital per Trade (₹)',50000,'Hard capital ceiling per new Swing trade.',1,'100')}
+            {input('swingMaxDailyLoss','Maximum Daily Loss (₹)',5000,'Block new Swing entries after this realized + unrealized loss threshold.',1,'100')}
+            {input('swingMaxTradesPerSymbol','Maximum Trades per Symbol',1,'Prevents repeated entries in the same underlying.',1)}
+          </div>
+        </section>
+        <section className="swing-risk-section">
+          <h4>Risk Parameters</h4>
+          <div className="swing-risk-fields">
+            <div className="swing-risk-field">{input('swingStopLoss','Initial Stop Loss',10,'Initial stop-loss distance.',0.01,'any')}{select('swingStopLossUnit','Stop Loss Unit',[['PERCENTAGE','Percentage (%)'],['POINTS','Points']])}</div>
+            <div className="swing-risk-field">{input('swingTarget','Target',15,'Initial target distance.',0.01,'any')}{select('swingTargetUnit','Target Unit',[['PERCENTAGE','Percentage (%)'],['POINTS','Points']])}</div>
+            <div className="swing-risk-field">{input('swingTrailingDistance','Trailing SL Distance',10,'Distance maintained behind the best favourable price.',0.01,'any')}{select('swingTrailingUnit','Trailing SL Unit',[['PERCENTAGE','Percentage (%)'],['POINTS','Points']])}</div>
+          </div>
+        </section>
+        <section className="swing-risk-section swing-session-section">
+          <h4>Trading Session</h4>
+          <div className="swing-risk-fields">
+            <label className="settings-control"><span>Entry Start Time (IST)</span><input type="time" value={value('swingEntryStartTime') || '09:30'} onChange={(event) => change('swingEntryStartTime', event.target.value)} /></label>
+            <label className="settings-control"><span>Entry Cutoff Time (IST)</span><input type="time" value={value('swingEntryEndTime') || '15:00'} onChange={(event) => change('swingEntryEndTime', event.target.value)} /></label>
+          </div>
+          <div className="swing-common-grid swing-session-toggles">
+            {toggle('swingTrailingEnabled','Enable Trailing Stop Loss','Trail the stop in the protective direction after entry.')}
+            {toggle('swingReentryEnabled','Allow Re-entry','Allow another trade after a previous trade in the same symbol has closed, subject to all limits.')}
+          </div>
+        </section>
       </div>
     </section>
   </div>;
