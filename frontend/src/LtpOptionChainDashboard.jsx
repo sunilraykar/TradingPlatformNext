@@ -134,6 +134,7 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
   const [side, setSide] = useState('bullish');
   const [sort, setSort] = useState({ key: 'symbol', direction: 'asc' });
   const [payload, setPayload] = useState({ bullish: [], bearish: [], counts: {} });
+  const [optionContracts, setOptionContracts] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [lastUpdated, setLastUpdated] = useState(null);
@@ -145,7 +146,31 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
       try {
         const next = await request('/apiplatform/swing/live');
         if (!active) return;
-        setPayload({ bullish: Array.isArray(next.bullish) ? next.bullish : [], bearish: Array.isArray(next.bearish) ? next.bearish : [], counts: next.counts || {} });
+        const bullishRows = Array.isArray(next.bullish) ? next.bullish : [];
+        const bearishRows = Array.isArray(next.bearish) ? next.bearish : [];
+        setPayload({ bullish: bullishRows, bearish: bearishRows, counts: next.counts || {} });
+        const candidatesBySymbol = new Map();
+        [...bullishRows, ...bearishRows].forEach((row) => {
+          const underlying = String(row.symbol || '').trim().toUpperCase();
+          const spotPrice = n(row['Price-S']);
+          if (underlying && spotPrice !== null && spotPrice > 0) {
+            candidatesBySymbol.set(underlying, {
+              underlying,
+              spot_price: spotPrice,
+              option_type: bullishRows.includes(row) ? 'CE' : 'PE',
+            });
+          }
+        });
+        try {
+          const optionResult = await request('/kite/instruments/nearest-options', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ candidates: [...candidatesBySymbol.values()] }),
+          });
+          if (active) setOptionContracts(optionResult.contracts || {});
+        } catch {
+          // Keep the last resolved contracts if the instrument master is temporarily unavailable.
+        }
         setLastUpdated(new Date());
         setError('');
       } catch (e) { if (active) setError(e.message || 'Unable to refresh Swing Trade data.'); }
@@ -183,6 +208,7 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
             ['lotSize', 'LOT SIZE'],
             ['status', 'STATUS [SHIFTING]'],
             ['cmp', 'CMP'],
+            ['optionContract', 'OPTION CONTRACT'],
             ['firstLevel', side === 'bullish' ? 'SUPPORT' : 'TARGET'],
             ['distance', side === 'bullish' ? 'SUPPORT DISTANCE' : 'RESISTANCE DISTANCE'],
             ['secondLevel', side === 'bullish' ? 'TARGET' : 'RESISTANCE'],
@@ -198,6 +224,7 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
             if (sort.key === 'firstLevel') return n(row.S_OI_Reversal);
             if (sort.key === 'secondLevel') return n(row.R_OI_Reversal);
             if (sort.key === 'starRating') return n(row[starField]);
+            if (sort.key === 'optionContract') return String(optionContracts[String(row.symbol || '').toUpperCase()]?.tradingsymbol || '').toUpperCase();
             if (sort.key === 'distance') {
               const cmp = n(row['Price-S']);
               const level = n(side === 'bullish' ? row.S_OI_Reversal : row.R_OI_Reversal);
@@ -223,13 +250,16 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
             <td className="symbol"><button type="button" className="ltp-swing-symbol-link" onClick={() => onSymbolSelect?.(row.symbol)} title={`Open ${row.symbol} Option Chain`}>{row.symbol}</button></td><td>{number(row.lotSize)}</td>
             <td><span className={'ltp-swing-status ' + (status === 'STRONG' ? 'strong' : status === 'WTB' ? 'wtb' : status === 'WTT' ? 'wtt' : '')}>{status}</span></td>
             <td className="cmp"><button type="button" className="ltp-swing-cmp-link" onClick={() => onStockSelect?.(row, side)} title={`Open ${row.symbol} stock order at its reversal price`}>{number(row['Price-S'])}</button></td>
+            <td className="ltp-swing-option-contract" title={optionContracts[String(row.symbol || '').toUpperCase()]?.expiry ? 'Nearest expiry · ' + optionContracts[String(row.symbol || '').toUpperCase()].expiry : 'No listed option contract found'}>
+              {optionContracts[String(row.symbol || '').toUpperCase()]?.tradingsymbol || '—'}
+            </td>
             <td>{number(firstLevel)}</td>
             <td>{levelDistance === null ? '—' : number(levelDistance)}</td>
             <td>{number(secondLevel)}</td>
             <td><span className="ltp-swing-stars">{number(row[starField])}</span></td>
           </tr>;
         })}
-        {!rows.length && <tr><td colSpan={8} className="ltp-swing-empty">{loading ? 'Loading live Swing Trade records…' : error ? 'Unable to load Swing Trade records.' : 'No records match the configured filters.'}</td></tr>}</tbody>
+        {!rows.length && <tr><td colSpan={9} className="ltp-swing-empty">{loading ? 'Loading live Swing Trade records…' : error ? 'Unable to load Swing Trade records.' : 'No records match the configured filters.'}</td></tr>}</tbody>
       </table>
     </div>
     <div className="ltp-swing-footnote">Filters: Star Rating 0–1 · Bullish status STRONG/WTT · Bearish status STRONG/WTB · Duplicate symbols retain the last qualifying API record · API order preserved.</div>
