@@ -138,8 +138,9 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [refreshSeconds, setRefreshSeconds] = useState(5);
   useEffect(() => {
-    let active = true, busy = false;
+    let active = true, busy = false, timer = null;
     const refresh = async () => {
       if (busy) return;
       busy = true;
@@ -177,9 +178,22 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
       } catch (e) { if (active) setError(e.message || 'Unable to refresh Swing Trade data.'); }
       finally { busy = false; if (active) setLoading(false); }
     };
-    refresh();
-    const timer = window.setInterval(refresh, 5000);
-    return () => { active = false; window.clearInterval(timer); };
+    const start = async () => {
+      refresh();
+      try {
+        const result = await request('/settings');
+        if (!active) return;
+        const configuredSeconds = Number(result.settings?.swingRefreshSeconds ?? 5);
+        const intervalSeconds = Number.isFinite(configuredSeconds) && configuredSeconds >= 1
+          ? configuredSeconds : 5;
+        setRefreshSeconds(intervalSeconds);
+        timer = window.setInterval(refresh, intervalSeconds * 1000);
+      } catch {
+        if (active) timer = window.setInterval(refresh, 5000);
+      }
+    };
+    start();
+    return () => { active = false; if (timer) window.clearInterval(timer); };
   }, []);
   const rows = payload[side] || [];
   const number = (value) => {
@@ -192,7 +206,7 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
   return <section className="ltp-swing-panel">
     <div className="ltp-swing-heading">
       <div><span>APIPLATFORM · IDADDY SWING LIVE</span><h2>Swing Trade Signals</h2></div>
-      <div className="ltp-swing-live"><i /> LIVE · 5 SEC</div>
+      <div className="ltp-swing-live"><i /> LIVE · {refreshSeconds} SEC</div>
     </div>
     <div className="ltp-swing-toolbar">
       <div className="ltp-swing-tabs" role="tablist" aria-label="Swing signal direction">
