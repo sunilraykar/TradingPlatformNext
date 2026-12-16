@@ -136,7 +136,7 @@ def find_nearest_options(payload: NearestOptionsRequest) -> dict[str, object]:
             side = candidate.option_type.strip().upper()
             spot = float(candidate.spot_price)
             if not name or side not in {"CE", "PE"} or spot <= 0:
-                results[name] = None
+                results[name + ':' + side] = None
                 continue
             exchange = "BFO" if name in {"SENSEX", "BANKEX"} else "NFO"
             row = connection.execute(text("""
@@ -155,14 +155,14 @@ def find_nearest_options(payload: NearestOptionsRequest) -> dict[str, object]:
                 "today": today, "spot": spot,
             }).mappings().first()
             if not row:
-                results[name] = None
+                results[name + ':' + side] = None
                 continue
             contract = dict(row)
             contract["instrument_token"] = int(contract["instrument_token"])
             contract["strike"] = float(contract["strike"])
             contract["lot_size"] = int(contract["lot_size"] or 1)
             contract["expiry"] = contract["expiry"].strftime("%d-%m-%Y") if hasattr(contract["expiry"], "strftime") else str(contract["expiry"])
-            results[name] = contract
+            results[name + ':' + side] = contract
     return {"contracts": results}
 
 
