@@ -140,7 +140,9 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
   const [lastUpdated, setLastUpdated] = useState(null);
   const [refreshSeconds, setRefreshSeconds] = useState(5);
   useEffect(() => {
-    let active = true, busy = false, timer = null;
+    let active = true;
+    let busy = false;
+    let timer = null;
     const refresh = async () => {
       if (busy) return;
       busy = true;
@@ -150,50 +152,30 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
         const bullishRows = Array.isArray(next.bullish) ? next.bullish : [];
         const bearishRows = Array.isArray(next.bearish) ? next.bearish : [];
         setPayload({ bullish: bullishRows, bearish: bearishRows, counts: next.counts || {} });
-        const candidatesBySymbol = new Map();
-        [...bullishRows, ...bearishRows].forEach((row) => {
-          const underlying = String(row.symbol || '').trim().toUpperCase();
-          const spotPrice = n(row['Price-S']);
-          if (underlying && spotPrice !== null && spotPrice > 0) {
-            const optionSide = bullishRows.includes(row) ? 'CE' : 'PE';
-            candidatesBySymbol.set(underlying + ':' + optionSide, {
-              underlying,
-              spot_price: spotPrice,
-              option_type: optionSide,
-            });
-          }
-        });
-        try {
-          const optionResult = await request('/kite/instruments/nearest-options', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ candidates: [...candidatesBySymbol.values()] }),
-          });
-          if (active) setOptionContracts(optionResult.contracts || {});
-        } catch {
-          // Keep the last resolved contracts if the instrument master is temporarily unavailable.
+        setOptionContracts(next.option_contracts || {});
+        const interval = Number(next.processing_interval_seconds ?? 5);
+        setRefreshSeconds(Number.isFinite(interval) && interval >= 1 ? interval : 5);
+        setLastUpdated(next.updated_at ? new Date(next.updated_at) : null);
+        if (next.stale && next.last_error) {
+          setError('Worker data is stale: ' + next.last_error);
+        } else if (!next.updated_at) {
+          setError('Waiting for the backend Swing worker to complete its first fetch.');
+        } else {
+          setError('');
         }
-        setLastUpdated(new Date());
-        setError('');
-      } catch (e) { if (active) setError(e.message || 'Unable to refresh Swing Trade data.'); }
-      finally { busy = false; if (active) setLoading(false); }
-    };
-    const start = async () => {
-      refresh();
-      try {
-        const result = await request('/settings');
-        if (!active) return;
-        const configuredSeconds = Number(result.settings?.swingRefreshSeconds ?? 5);
-        const intervalSeconds = Number.isFinite(configuredSeconds) && configuredSeconds >= 1
-          ? configuredSeconds : 5;
-        setRefreshSeconds(intervalSeconds);
-        timer = window.setInterval(refresh, intervalSeconds * 1000);
-      } catch {
-        if (active) timer = window.setInterval(refresh, 5000);
+      } catch (e) {
+        if (active) setError(e.message || 'Unable to read cached Swing Trade data.');
+      } finally {
+        busy = false;
+        if (active) setLoading(false);
       }
     };
-    start();
-    return () => { active = false; if (timer) window.clearInterval(timer); };
+    refresh();
+    timer = window.setInterval(refresh, 2000);
+    return () => {
+      active = false;
+      if (timer) window.clearInterval(timer);
+    };
   }, []);
   const rows = payload[side] || [];
   const number = (value) => {
@@ -206,14 +188,14 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
   return <section className="ltp-swing-panel">
     <div className="ltp-swing-heading">
       <div><span>APIPLATFORM · IDADDY SWING LIVE</span><h2>Swing Trade Signals</h2></div>
-      <div className="ltp-swing-live"><i /> LIVE · {refreshSeconds} SEC</div>
+      <div className="ltp-swing-live"><i /> WORKER · {refreshSeconds} SEC</div>
     </div>
     <div className="ltp-swing-toolbar">
       <div className="ltp-swing-tabs" role="tablist" aria-label="Swing signal direction">
         <button type="button" role="tab" aria-selected={side === 'bullish'} className={side === 'bullish' ? 'bullish active' : 'bullish'} onClick={() => setSide('bullish')}>BULLISH <b>{payload.counts.bullish ?? payload.bullish.length}</b></button>
         <button type="button" role="tab" aria-selected={side === 'bearish'} className={side === 'bearish' ? 'bearish active' : 'bearish'} onClick={() => setSide('bearish')}>BEARISH <b>{payload.counts.bearish ?? payload.bearish.length}</b></button>
       </div>
-      <div className="ltp-swing-refresh-meta"><span>{lastUpdated ? 'Updated ' + lastUpdated.toLocaleTimeString('en-IN') : (loading ? 'Connecting…' : 'Waiting for data')}</span>{error && <strong title={error}>Refresh issue · retaining last data</strong>}</div>
+      <div className="ltp-swing-refresh-meta"><span>{lastUpdated ? 'Worker updated ' + lastUpdated.toLocaleTimeString('en-IN') : (loading ? 'Connecting…' : 'Waiting for worker data')}</span>{error && <strong title={error}>Worker/cache issue</strong>}</div>
     </div>
     <div className="ltp-swing-table-wrap">
       <table className="ltp-swing-table">
