@@ -325,7 +325,7 @@ def _read_swing_settings() -> dict[str, Any]:
     """Load the persisted Swing controls from the shared application settings."""
     with get_engine().connect() as connection:
         rows = connection.execute(text(
-            "SELECT setting_key, setting_value FROM app_settings WHERE setting_key LIKE 'ui.swing%'"
+            "SELECT setting_key, setting_value FROM app_settings WHERE setting_key LIKE 'ui.swing%' OR setting_key = 'ui.targetStopLossStrategy'"
         )).mappings().all()
     settings: dict[str, Any] = {}
     for row in rows:
@@ -425,7 +425,7 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
         if product not in {"MIS", "NRML"} or order_type not in {"MARKET", "LIMIT"}:
             continue
         direction = "BUY" if option_strategy.startswith("BUY_") else "SELL"
-        configured_trailing_strategy = str(settings.get("swingTrailingStrategy") or "M-FT-TSL").upper()
+        configured_trailing_strategy = str(settings.get("targetStopLossStrategy") or "M-FT-TSL").upper()
         supported_trailing_strategies = {"L-FT-FSL", "M-FT-TSL", "M-TTTS", "H-PT-TSL"}
         if configured_trailing_strategy not in supported_trailing_strategies:
             logger.warning("Unsupported Swing trailing strategy %s; skipping entries", configured_trailing_strategy)
