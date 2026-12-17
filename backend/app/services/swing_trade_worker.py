@@ -410,8 +410,8 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
     if total_daily_loss <= -abs(_number(settings.get("swingMaxDailyLoss")) or 5000):
         return
 
-    for side, rows, opt_type in (("bullish", snapshot.get("bullish") or [], "CE"),
-                                 ("bearish", snapshot.get("bearish") or [], "PE")):
+    for side, rows in (("bullish", snapshot.get("bullish") or []),
+                       ("bearish", snapshot.get("bearish") or [])):
         prefix = "swing" + side.title()
         if str(settings.get(prefix + "Instrument") or "OPTIONS").upper() != "OPTIONS":
             continue
