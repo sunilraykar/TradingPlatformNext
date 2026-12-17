@@ -206,6 +206,27 @@ def _resolve_option_contracts(
             results[key] = resolved
     return results
 
+def _resolve_cash_contract(symbol: str) -> dict[str, Any] | None:
+    """Resolve an NSE cash-equity instrument from the active Kite master."""
+    with get_engine().connect() as connection:
+        row = connection.execute(text("""
+            SELECT instrument_token, exchange, tradingsymbol, name, instrument_type,
+                   lot_size, tick_size
+            FROM instruments
+            WHERE source = 'KITE' AND is_active = TRUE
+              AND exchange = 'NSE' AND tradingsymbol = :symbol
+              AND instrument_type = 'EQ'
+            ORDER BY instrument_version DESC
+            LIMIT 1
+        """), {"symbol": symbol}).mappings().first()
+    if not row:
+        return None
+    contract = dict(row)
+    contract["instrument_token"] = int(contract["instrument_token"])
+    contract["lot_size"] = 1
+    return contract
+
+
 def _evaluate_records(rows: list[dict[str, Any]], *, side: str) -> tuple[list[dict[str, Any]], int]:
     """Validate required prices while preserving provider breakout/breakdown states."""
     incomplete = 0
@@ -453,23 +474,33 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
                        ("bearish", snapshot.get("bearish") or [])):
         prefix = "swing" + side.title()
         instrument = str(settings.get(prefix + "Instrument") or "OPTIONS").upper()
-        if instrument != "OPTIONS":
+        if instrument not in {"CASH", "OPTIONS"}:
             for row in rows:
                 _set_execution_decision(row.get("symbol"), side, "SKIPPED", f"{instrument} execution is not yet supported by the current Swing worker.")
             continue
-        # Honor the configured option strategy, product and order type.
-        option_strategy = str(settings.get(prefix + "OptionStrategy") or ("BUY_CE" if side == "bullish" else "BUY_PE")).upper()
-        if option_strategy not in {"BUY_CE", "BUY_PE", "SELL_CE", "SELL_PE"}:
-            for row in rows:
-                _set_execution_decision(row.get("symbol"), side, "SKIPPED", f"Invalid option strategy configured: {option_strategy}.")
-            continue
-        product = str(settings.get(prefix + "Product") or "MIS").upper()
+
+        product = str(settings.get(prefix + "Product") or ("CNC" if instrument == "CASH" else "MIS")).upper()
         order_type = str(settings.get(prefix + "OrderType") or "MARKET").upper()
-        if product not in {"MIS", "NRML"} or order_type not in {"MARKET", "LIMIT"}:
+        allowed_products = {"CNC", "MIS"} if instrument == "CASH" else {"MIS", "NRML"}
+        if product not in allowed_products or order_type not in {"MARKET", "LIMIT"}:
             for row in rows:
-                _set_execution_decision(row.get("symbol"), side, "SKIPPED", f"Unsupported product/order type combination: {product}/{order_type}.")
+                _set_execution_decision(row.get("symbol"), side, "SKIPPED", f"Unsupported {instrument} product/order type combination: {product}/{order_type}.")
             continue
-        direction = "BUY" if option_strategy.startswith("BUY_") else "SELL"
+        if instrument == "CASH" and order_type != "MARKET":
+            for row in rows:
+                _set_execution_decision(row.get("symbol"), side, "SKIPPED", "CASH LIMIT execution requires a configured limit price; use MARKET or add an explicit limit-price setting.")
+            continue
+        option_strategy = None
+        if instrument == "OPTIONS":
+            option_strategy = str(settings.get(prefix + "OptionStrategy") or ("BUY_CE" if side == "bullish" else "BUY_PE")).upper()
+            if option_strategy not in {"BUY_CE", "BUY_PE", "SELL_CE", "SELL_PE"}:
+                for row in rows:
+                    _set_execution_decision(row.get("symbol"), side, "SKIPPED", f"Invalid option strategy configured: {option_strategy}.")
+                continue
+            direction = "BUY" if option_strategy.startswith("BUY_") else "SELL"
+        else:
+            # Swing side defines the cash-equity direction; option strategy is irrelevant.
+            direction = "BUY" if side == "bullish" else "SELL"
         configured_trailing_strategy = str(settings.get("targetStopLossStrategy") or "M-FT-TSL").upper()
         supported_trailing_strategies = {"L-FT-FSL", "M-FT-TSL", "M-TTTS", "H-PT-TSL"}
         if configured_trailing_strategy not in supported_trailing_strategies:
@@ -500,10 +531,16 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
             if sum(1 for trade in daily_trades if str(trade.get("underlying") or "").upper() == symbol) >= max_per_symbol:
                 _set_execution_decision(symbol, side, "SKIPPED", f"Maximum {max_per_symbol} trade(s) per symbol for today has been reached.")
                 continue
-            contract = (snapshot.get("option_contracts") or {}).get(symbol + ":" + side)
-            if not isinstance(contract, dict):
-                _set_execution_decision(symbol, side, "SKIPPED", "No matching option contract was resolved for the configured expiry/strike.")
-                continue
+            if instrument == "CASH":
+                contract = _resolve_cash_contract(symbol)
+                if not isinstance(contract, dict):
+                    _set_execution_decision(symbol, side, "SKIPPED", "NSE cash-equity instrument was not found in the active Kite instrument master.")
+                    continue
+            else:
+                contract = (snapshot.get("option_contracts") or {}).get(symbol + ":" + side)
+                if not isinstance(contract, dict):
+                    _set_execution_decision(symbol, side, "SKIPPED", "No matching option contract was resolved for the configured expiry/strike.")
+                    continue
             token = int(contract.get("instrument_token") or 0)
             if token <= 0:
                 _set_execution_decision(symbol, side, "SKIPPED", "Resolved option contract has no valid Kite instrument token.")
@@ -556,10 +593,10 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
             quantity_mode = str(settings.get(prefix + "QuantityMode") or "FIXED").upper()
             if quantity_mode == "CAPITAL":
                 allocation = min(max_capital, _number(settings.get(prefix + "Capital")) or max_capital)
-                lots = int(allocation // (option_ltp * lot_size))
+                quantity = int(allocation // (option_ltp if instrument == "CASH" else option_ltp * lot_size))
             else:
-                lots = int(_number(settings.get(prefix + "Quantity")) or 1)
-            quantity = lots * lot_size
+                configured_quantity = int(_number(settings.get(prefix + "Quantity")) or 1)
+                quantity = configured_quantity if instrument == "CASH" else configured_quantity * lot_size
             if quantity <= 0 or quantity * option_ltp > max_capital:
                 _set_execution_decision(symbol, side, "SKIPPED", "Calculated quantity is zero or estimated trade value exceeds maximum capital per trade.")
                 continue
@@ -581,18 +618,20 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
                     else "PROVIDER BREAK OUT - IMMEDIATE BEARISH ENTRY" if side == "bearish" and immediate_signal
                     else "CMP <= SUPPORT" if side == "bullish" else "CMP >= RESISTANCE"
                 ),
-                "configured_option_strategy": option_strategy, "configured_product": product,
-                "configured_order_type": order_type, "configured_strike_selection": settings.get(prefix + "StrikeSelection"),
-                "configured_expiry": settings.get(prefix + "Expiry"),
-                "triggered_at": datetime.now(IST).isoformat(), "option_ltp": option_ltp,
-                "option_quote_received_at": quote.get("received_at"),
+                "instrument": instrument, "configured_option_strategy": option_strategy,
+                "configured_product": product, "configured_order_type": order_type,
+                "configured_strike_selection": settings.get(prefix + "StrikeSelection") if instrument == "OPTIONS" else None,
+                "configured_expiry": settings.get(prefix + "Expiry") if instrument == "OPTIONS" else None,
+                "triggered_at": datetime.now(IST).isoformat(), "entry_quote_price": option_ltp,
+                "quote_received_at": quote.get("received_at"),
             }
             try:
                 trade = trade_terminal.create_trade({
                     "idempotency_key": idempotency, "execution_mode": "PAPER", "source": "SWING",
-                    "strategy": "Swing " + side.title(), "underlying": symbol,
+                    "strategy": "Swing " + side.title() + " " + instrument.title(), "underlying": symbol,
                     "instrument_symbol": contract.get("tradingsymbol"), "exchange": contract.get("exchange"),
-                    "instrument_token": token, "direction": direction, "quantity": quantity,
+                    "instrument_token": token, "instrument_type": contract.get("instrument_type"),
+                    "direction": direction, "quantity": quantity,
                     "product": product, "order_type": order_type,
                     "entry_price": option_ltp, "target": target, "stop_loss": stop,
                     "trailing_strategy": strategy, "entry_signal_snapshot": signal_snapshot,
@@ -602,11 +641,11 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
                         "trailingTarget": settings.get("swingTarget", 15),
                         "trailingTargetType": settings.get("swingTargetUnit", "PERCENTAGE"),
                     },
-                    "notes": f"Automatic Swing {side} entry. Trigger: {signal_snapshot['trigger']}.",
+                    "notes": f"Automatic Swing {side} {instrument} {direction} entry. Trigger: {signal_snapshot['trigger']}.",
                 })
                 active.append(trade)
                 daily_trades.append(trade)
-                _set_execution_decision(symbol, side, "ACCEPTED", f"PAPER trade created: {contract.get('tradingsymbol')} · {direction} {quantity} · entry ₹{option_ltp:.2f}.", trade.get("trade_id") or trade.get("id"))
+                _set_execution_decision(symbol, side, "ACCEPTED", f"PAPER {instrument} trade created: {contract.get('tradingsymbol')} · {direction} {quantity} · {product} · entry ₹{option_ltp:.2f}.", trade.get("trade_id") or trade.get("id"))
                 logger.info("Swing PAPER trade created: %s %s x%s", symbol, contract.get("tradingsymbol"), quantity)
             except Exception as exc:
                 _set_execution_decision(symbol, side, "SKIPPED", f"PAPER trade creation failed: {exc}")
