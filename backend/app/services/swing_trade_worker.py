@@ -436,11 +436,18 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
         for row in rows:
             symbol = str(row.get("symbol") or "").upper()
             cmp_value = _number(row.get("Price-S"))
-            boundary = _number(row.get("S_OI_Reversal" if side == "bullish" else "R_OI_Reversal"))
+            boundary_raw = row.get("S_OI_Reversal" if side == "bullish" else "R_OI_Reversal")
+            boundary = _number(boundary_raw)
             target_level = _number(row.get("R_OI_Reversal" if side == "bullish" else "S_OI_Reversal"))
-            triggered = cmp_value is not None and boundary is not None and (
+            boundary_signal = str(boundary_raw or "").strip().upper()
+            immediate_signal = (
+                boundary_signal == "BREAK DOWN" if side == "bullish"
+                else boundary_signal == "BREAK OUT"
+            )
+            price_trigger = boundary is not None and (
                 cmp_value <= boundary if side == "bullish" else cmp_value >= boundary
             )
+            triggered = cmp_value is not None and (immediate_signal or price_trigger)
             if not triggered or not symbol:
                 continue
             if sum(1 for trade in daily_trades if str(trade.get("underlying") or "").upper() == symbol) >= max_per_symbol:
@@ -512,7 +519,11 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
                 "side": side.upper(), "underlying_cmp": cmp_value, "trigger_level": boundary,
                 "opposite_level": target_level, "provider_status": row.get("S_OI_Status" if side == "bullish" else "R_OI_Status"),
                 "star_rating": row.get("S_OI_BullishStarRating" if side == "bullish" else "R_OI_BearishStarRating"),
-                "trigger": "CMP <= SUPPORT" if side == "bullish" else "CMP >= RESISTANCE",
+                "trigger": (
+                    "PROVIDER BREAK DOWN - IMMEDIATE BULLISH ENTRY" if side == "bullish" and immediate_signal
+                    else "PROVIDER BREAK OUT - IMMEDIATE BEARISH ENTRY" if side == "bearish" and immediate_signal
+                    else "CMP <= SUPPORT" if side == "bullish" else "CMP >= RESISTANCE"
+                ),
                 "configured_option_strategy": option_strategy, "configured_product": product,
                 "configured_order_type": order_type, "configured_strike_selection": settings.get(prefix + "StrikeSelection"),
                 "configured_expiry": settings.get(prefix + "Expiry"),
