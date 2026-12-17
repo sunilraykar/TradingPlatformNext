@@ -362,6 +362,20 @@ def _risk_price(entry: float, amount: Any, unit: Any, *, is_target: bool) -> flo
     return round(entry + distance if is_target else max(0.01, entry - distance), 4)
 
 
+def _set_execution_decision(symbol: str, side: str, status: str, reason: str, trade_id: Any = None) -> None:
+    """Publish the latest per-symbol execution decision for the Swing UI."""
+    with _cache_lock:
+        rows = _cache.get(side) or []
+        for row in rows:
+            if str(row.get("symbol") or "").upper() == str(symbol or "").upper():
+                row["execution"] = {
+                    "status": status,
+                    "reason": reason,
+                    "updated_at": datetime.now(IST).isoformat(),
+                    **({"trade_id": trade_id} if trade_id is not None else {}),
+                }
+
+
 def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
     """Create idempotent PAPER option-buy trades from confirmed reversal triggers."""
     from app.services.live_quotes import live_quotes
@@ -369,12 +383,19 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
 
     settings = _read_swing_settings()
     if not _as_bool(settings.get("swingAutoTradingEnabled", False)):
+        for side in ("bullish", "bearish"):
+            for row in snapshot.get(side) or []:
+                _set_execution_decision(row.get("symbol"), side, "SKIPPED", "Swing Auto Trading is disabled in settings.")
         return
     if str(settings.get("swingExecutionMode") or "PAPER").upper() != "PAPER":
-        # LIVE is deliberately fail-closed until the generic Kite order lifecycle
-        # supports Swing-specific intent, reconciliation and exits.
+        for side in ("bullish", "bearish"):
+            for row in snapshot.get(side) or []:
+                _set_execution_decision(row.get("symbol"), side, "SKIPPED", "Execution is fail-closed: Swing currently supports PAPER mode only.")
         return
     if snapshot.get("stale") or not snapshot.get("updated_at"):
+        for side in ("bullish", "bearish"):
+            for row in snapshot.get(side) or []:
+                _set_execution_decision(row.get("symbol"), side, "SKIPPED", "Swing market-data snapshot is stale or unavailable.")
         return
     try:
         updated_at = datetime.fromisoformat(str(snapshot["updated_at"]))
@@ -385,6 +406,9 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
     except (TypeError, ValueError):
         return
     if not _time_allowed(settings):
+        for side in ("bullish", "bearish"):
+            for row in snapshot.get(side) or []:
+                _set_execution_decision(row.get("symbol"), side, "SKIPPED", "Outside the configured Swing entry window.")
         return
 
     all_trades = trade_terminal.list_trades(source="SWING")
@@ -415,7 +439,10 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
     for side, rows in (("bullish", snapshot.get("bullish") or []),
                        ("bearish", snapshot.get("bearish") or [])):
         prefix = "swing" + side.title()
-        if str(settings.get(prefix + "Instrument") or "OPTIONS").upper() != "OPTIONS":
+        instrument = str(settings.get(prefix + "Instrument") or "OPTIONS").upper()
+        if instrument != "OPTIONS":
+            for row in rows:
+                _set_execution_decision(row.get("symbol"), side, "SKIPPED", f"{instrument} execution is not yet supported by the current Swing worker.")
             continue
         # Honor the configured option strategy, product and order type.
         option_strategy = str(settings.get(prefix + "OptionStrategy") or ("BUY_CE" if side == "bullish" else "BUY_PE")).upper()
@@ -449,14 +476,18 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
             )
             triggered = cmp_value is not None and (immediate_signal or price_trigger)
             if not triggered or not symbol:
+                _set_execution_decision(symbol, side, "SKIPPED", "No entry trigger: CMP has not crossed the configured reversal level and no immediate provider breakout/breakdown signal is present.")
                 continue
             if sum(1 for trade in daily_trades if str(trade.get("underlying") or "").upper() == symbol) >= max_per_symbol:
+                _set_execution_decision(symbol, side, "SKIPPED", f"Maximum {max_per_symbol} trade(s) per symbol for today has been reached.")
                 continue
             contract = (snapshot.get("option_contracts") or {}).get(symbol + ":" + side)
             if not isinstance(contract, dict):
+                _set_execution_decision(symbol, side, "SKIPPED", "No matching option contract was resolved for the configured expiry/strike.")
                 continue
             token = int(contract.get("instrument_token") or 0)
             if token <= 0:
+                _set_execution_decision(symbol, side, "SKIPPED", "Resolved option contract has no valid Kite instrument token.")
                 continue
             # Kite subscriptions are asynchronous. Wait briefly for a tick that
             # arrived after this subscription instead of dropping the signal on
@@ -483,18 +514,23 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
                         pass
                 time.sleep(0.1)
             if not quote:
-                logger.info("Swing PAPER entry skipped for %s (%s): no fresh option quote after subscription", symbol, side)
+                reason = "No fresh Kite quote received after subscription (within 2.5 seconds)."
+                _set_execution_decision(symbol, side, "SKIPPED", reason)
+                logger.info("Swing PAPER entry skipped for %s (%s): %s", symbol, side, reason)
                 continue
             try:
                 received = datetime.fromisoformat(str(quote.get("received_at") or "").replace("Z", "+00:00"))
                 if received.tzinfo is None:
                     received = received.replace(tzinfo=IST)
                 if (datetime.now(IST) - received.astimezone(IST)).total_seconds() > 15:
+                    _set_execution_decision(symbol, side, "SKIPPED", "Kite quote is older than the 15-second freshness limit.")
                     continue
                 option_ltp = float(quote.get("last_price") or 0)
             except (TypeError, ValueError):
+                _set_execution_decision(symbol, side, "SKIPPED", "Kite quote timestamp or LTP is invalid.")
                 continue
             if option_ltp <= 0:
+                _set_execution_decision(symbol, side, "SKIPPED", "Kite option LTP is missing or non-positive.")
                 continue
 
             lot_size = max(1, int(contract.get("lot_size") or 1))
@@ -506,6 +542,7 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
                 lots = int(_number(settings.get(prefix + "Quantity")) or 1)
             quantity = lots * lot_size
             if quantity <= 0 or quantity * option_ltp > max_capital:
+                _set_execution_decision(symbol, side, "SKIPPED", "Calculated quantity is zero or estimated trade value exceeds maximum capital per trade.")
                 continue
             if len(active) >= max_open:
                 return
@@ -549,8 +586,10 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
                 })
                 active.append(trade)
                 daily_trades.append(trade)
+                _set_execution_decision(symbol, side, "ACCEPTED", f"PAPER trade created: {contract.get('tradingsymbol')} · {direction} {quantity} · entry ₹{option_ltp:.2f}.", trade.get("trade_id") or trade.get("id"))
                 logger.info("Swing PAPER trade created: %s %s x%s", symbol, contract.get("tradingsymbol"), quantity)
-            except Exception:
+            except Exception as exc:
+                _set_execution_decision(symbol, side, "SKIPPED", f"PAPER trade creation failed: {exc}")
                 logger.exception("Swing PAPER entry failed for %s (%s)", symbol, side)
 
 
