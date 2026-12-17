@@ -97,7 +97,7 @@ _CACHE_ONLY_FIELDS = {
 
 def _persistent_trade_payload(trade: dict[str, Any]) -> dict[str, Any]:
     payload = {key: value for key, value in trade.items() if key not in _CACHE_ONLY_FIELDS and key not in _LEGACY_TRADE_FIELDS}
-    if str(trade.get("source") or "MANUAL").strip().upper() != "AUTOTRENDER":
+    if str(trade.get("source") or "MANUAL").strip().upper() not in {"AUTOTRENDER", "SWING"}:
         payload.pop("entry_signal_snapshot", None)
     return payload
 
