@@ -261,7 +261,8 @@ def refresh_swing_cache() -> None:
     bullish, bullish_incomplete = _evaluate_records(bullish, side="bullish")
     bearish, bearish_incomplete = _evaluate_records(bearish, side="bearish")
     try:
-        settings = _read_swing_settings()\n    contracts = _resolve_option_contracts(bullish, bearish, settings)
+        settings = _read_swing_settings()
+        contracts = _resolve_option_contracts(bullish, bearish, settings)
     except Exception:
         logger.exception("Unable to resolve Swing option contracts; retaining records without new contracts")
         with _cache_lock:
