@@ -3102,3 +3102,8 @@
   text-decoration:underline;
   outline:none;
 }
+
+/* Keep the Swing signal explanation readable in the table, not hidden in a tooltip. */
+.ltp-swing-table td.ltp-swing-entry-check { min-width: 230px; max-width: 360px; white-space: normal; text-align: left !important; }
+.ltp-swing-entry-check .ltp-swing-status { margin-bottom: 4px; }
+.ltp-swing-entry-check small { display: block; color: var(--text-muted, #a9b8c9); font-size: 10px; line-height: 1.4; white-space: normal; }
