@@ -7,6 +7,7 @@ import json
 import logging
 import math
 import threading
+import time
 from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -450,9 +451,32 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
             token = int(contract.get("instrument_token") or 0)
             if token <= 0:
                 continue
+            # Kite subscriptions are asynchronous. Wait briefly for a tick that
+            # arrived after this subscription instead of dropping the signal on
+            # the first cache read (which commonly happens before the first tick).
+            subscription_started = datetime.now(IST)
             live_market_data.subscribe([token], mode="quote")
-            quote = live_quotes.get(token)
+            quote = None
+            quote_deadline = time.monotonic() + 2.5
+            while time.monotonic() < quote_deadline:
+                candidate = live_quotes.get(token)
+                if candidate:
+                    try:
+                        candidate_received = datetime.fromisoformat(
+                            str(candidate.get("received_at") or "").replace("Z", "+00:00")
+                        )
+                        if candidate_received.tzinfo is None:
+                            candidate_received = candidate_received.replace(tzinfo=IST)
+                        candidate_received = candidate_received.astimezone(IST)
+                        age_seconds = (datetime.now(IST) - candidate_received).total_seconds()
+                        if candidate_received >= subscription_started and 0 <= age_seconds <= 15:
+                            quote = candidate
+                            break
+                    except (TypeError, ValueError):
+                        pass
+                time.sleep(0.1)
             if not quote:
+                logger.info("Swing PAPER entry skipped for %s (%s): no fresh option quote after subscription", symbol, side)
                 continue
             try:
                 received = datetime.fromisoformat(str(quote.get("received_at") or "").replace("Z", "+00:00"))
