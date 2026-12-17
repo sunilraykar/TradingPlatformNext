@@ -507,7 +507,10 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
             entry = float(trade.get("entry_price") or 0)
             last = float(trade.get("last_price") or entry)
             quantity = int(trade.get("quantity") or 0)
-            total_daily_loss += (last - entry) * quantity
+            price_change = last - entry
+            if str(trade.get("direction") or "BUY").upper() == "SELL":
+                price_change = -price_change
+            total_daily_loss += price_change * quantity
         else:
             total_daily_loss += float(trade.get("gross_realized_pnl") or 0)
     daily_loss_limit = abs(_number(settings.get("swingMaxDailyLoss")) or 5000)
