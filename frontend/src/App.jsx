@@ -1264,7 +1264,13 @@ function SwingTradeSettings({ value, change }) {
             <label className="settings-control"><span>Entry Cutoff Time (IST)</span><input type="time" value={value('swingEntryEndTime') || '15:00'} onChange={(event) => change('swingEntryEndTime', event.target.value)} /></label>
           </div>
           <div className="swing-common-grid swing-session-toggles">
-            {toggle('swingTrailingEnabled','Enable Trailing Stop Loss','Trail the stop in the protective direction after entry.')}
+            {toggle('swingTrailingEnabled','Enable Trailing Stop Loss','When disabled, use fixed target and fixed stop-loss (L-FT-FSL).')}
+            {select('swingTrailingStrategy','Trailing Strategy',[
+              ['L-FT-FSL','Fixed Target + Fixed SL'],
+              ['M-FT-TSL','Fixed Target + Trailing SL'],
+              ['M-TTTS','Target-Triggered Trailing Stop'],
+              ['H-PT-TSL','Progressive Target + Trailing SL'],
+            ],'Applied to every new Swing trade when trailing is enabled.')}
             {toggle('swingReentryEnabled','Allow Re-entry','Allow another trade after a previous trade in the same symbol has closed, subject to all limits.')}
           </div>
         </section>
@@ -1336,6 +1342,7 @@ function SettingsPanel() {
       swingEntryStartTime: '09:30',
       swingEntryEndTime: '15:00',
       swingTrailingEnabled: true,
+      swingTrailingStrategy: 'M-FT-TSL',
       swingReentryEnabled: false,
     });
     return values;
