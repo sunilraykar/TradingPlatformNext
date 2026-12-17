@@ -496,7 +496,6 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
         return
 
     today = datetime.now(IST).date()
-    day_start = datetime.combine(today, datetime.min.time(), tzinfo=IST)
     daily_trades = [trade for trade in all_trades if str(trade.get("created_at") or "").startswith(today.isoformat())]
     max_per_symbol = max(1, int(_number(settings.get("swingMaxTradesPerSymbol")) or 1))
     total_daily_loss = 0.0
