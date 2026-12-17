@@ -425,11 +425,12 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
         if product not in {"MIS", "NRML"} or order_type not in {"MARKET", "LIMIT"}:
             continue
         direction = "BUY" if option_strategy.startswith("BUY_") else "SELL"
-        if not _as_bool(settings.get("swingTrailingEnabled", True)):
-            strategy = "L-FT-FSL"
-        else:
-            # The terminal's M-FT-TSL uses its globally configured trailing distance.
-            strategy = "M-FT-TSL"
+        configured_trailing_strategy = str(settings.get("swingTrailingStrategy") or "M-FT-TSL").upper()
+        supported_trailing_strategies = {"L-FT-FSL", "M-FT-TSL", "M-TTTS", "H-PT-TSL"}
+        if configured_trailing_strategy not in supported_trailing_strategies:
+            logger.warning("Unsupported Swing trailing strategy %s; skipping entries", configured_trailing_strategy)
+            continue
+        strategy = configured_trailing_strategy if _as_bool(settings.get("swingTrailingEnabled", True)) else "L-FT-FSL"
 
         for row in rows:
             symbol = str(row.get("symbol") or "").upper()
