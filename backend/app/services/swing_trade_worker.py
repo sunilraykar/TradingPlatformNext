@@ -402,8 +402,14 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
         if updated_at.tzinfo is None:
             updated_at = updated_at.replace(tzinfo=IST)
         if (datetime.now(IST) - updated_at.astimezone(IST)).total_seconds() > 30:
+            for side in ("bullish", "bearish"):
+                for row in snapshot.get(side) or []:
+                    _set_execution_decision(row.get("symbol"), side, "SKIPPED", "Swing snapshot is older than the 30-second execution freshness limit.")
             return
     except (TypeError, ValueError):
+        for side in ("bullish", "bearish"):
+            for row in snapshot.get(side) or []:
+                _set_execution_decision(row.get("symbol"), side, "SKIPPED", "Swing snapshot timestamp is invalid.")
         return
     if not _time_allowed(settings):
         for side in ("bullish", "bearish"):
@@ -415,6 +421,9 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
     active = [trade for trade in all_trades if str(trade.get("status") or "OPEN").upper() == "OPEN"]
     max_open = max(1, int(_number(settings.get("swingMaxConcurrentTrades")) or 5))
     if len(active) >= max_open:
+        for side in ("bullish", "bearish"):
+            for row in snapshot.get(side) or []:
+                _set_execution_decision(row.get("symbol"), side, "SKIPPED", f"Maximum concurrent open trades ({max_open}) has been reached.")
         return
 
     today = datetime.now(IST).date()
@@ -433,7 +442,11 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
             total_daily_loss += (last - entry) * quantity
         else:
             total_daily_loss += float(trade.get("gross_realized_pnl") or 0)
-    if total_daily_loss <= -abs(_number(settings.get("swingMaxDailyLoss")) or 5000):
+    daily_loss_limit = abs(_number(settings.get("swingMaxDailyLoss")) or 5000)
+    if total_daily_loss <= -daily_loss_limit:
+        for side in ("bullish", "bearish"):
+            for row in snapshot.get(side) or []:
+                _set_execution_decision(row.get("symbol"), side, "SKIPPED", f"Daily loss limit of ₹{daily_loss_limit:,.0f} has been reached.")
         return
 
     for side, rows in (("bullish", snapshot.get("bullish") or []),
@@ -447,15 +460,21 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
         # Honor the configured option strategy, product and order type.
         option_strategy = str(settings.get(prefix + "OptionStrategy") or ("BUY_CE" if side == "bullish" else "BUY_PE")).upper()
         if option_strategy not in {"BUY_CE", "BUY_PE", "SELL_CE", "SELL_PE"}:
+            for row in rows:
+                _set_execution_decision(row.get("symbol"), side, "SKIPPED", f"Invalid option strategy configured: {option_strategy}.")
             continue
         product = str(settings.get(prefix + "Product") or "MIS").upper()
         order_type = str(settings.get(prefix + "OrderType") or "MARKET").upper()
         if product not in {"MIS", "NRML"} or order_type not in {"MARKET", "LIMIT"}:
+            for row in rows:
+                _set_execution_decision(row.get("symbol"), side, "SKIPPED", f"Unsupported product/order type combination: {product}/{order_type}.")
             continue
         direction = "BUY" if option_strategy.startswith("BUY_") else "SELL"
         configured_trailing_strategy = str(settings.get("targetStopLossStrategy") or "M-FT-TSL").upper()
         supported_trailing_strategies = {"L-FT-FSL", "M-FT-TSL", "M-TTTS", "H-PT-TSL"}
         if configured_trailing_strategy not in supported_trailing_strategies:
+            for row in rows:
+                _set_execution_decision(row.get("symbol"), side, "SKIPPED", f"Unsupported trailing strategy: {configured_trailing_strategy}.")
             logger.warning("Unsupported Swing trailing strategy %s; skipping entries", configured_trailing_strategy)
             continue
         strategy = configured_trailing_strategy if _as_bool(settings.get("swingTrailingEnabled", True)) else "L-FT-FSL"
@@ -545,6 +564,7 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
                 _set_execution_decision(symbol, side, "SKIPPED", "Calculated quantity is zero or estimated trade value exceeds maximum capital per trade.")
                 continue
             if len(active) >= max_open:
+                _set_execution_decision(symbol, side, "SKIPPED", f"Maximum concurrent open trades ({max_open}) has been reached.")
                 return
             stop = _risk_price(option_ltp, settings.get("swingStopLoss", 10),
                                settings.get("swingStopLossUnit", "PERCENTAGE"), is_target=(direction == "SELL"))
