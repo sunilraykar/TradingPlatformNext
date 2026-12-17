@@ -227,6 +227,54 @@ def _resolve_cash_contract(symbol: str) -> dict[str, Any] | None:
     return contract
 
 
+
+def _resolve_future_contract(symbol: str, settings: dict[str, Any], prefix: str) -> dict[str, Any] | None:
+    """Resolve the configured nearest/next/specific NSE or BSE future."""
+    underlying = symbol.strip().upper()
+    exchange = "BFO" if underlying in {"SENSEX", "BANKEX"} else "NFO"
+    expiry_mode = str(settings.get(prefix + "Expiry") or "NEAREST").upper()
+    today = datetime.now(IST).date()
+    params: dict[str, Any] = {"exchange": exchange, "underlying": underlying, "today": today}
+    expiry_filter = ""
+    if expiry_mode == "SPECIFIC":
+        try:
+            params["expiry"] = datetime.strptime(str(settings.get(prefix + "SpecificExpiry") or "").strip(), "%Y-%m-%d").date()
+        except ValueError:
+            return None
+        if params["expiry"] < today:
+            return None
+        expiry_filter = "AND expiry = :expiry"
+    elif expiry_mode not in {"NEAREST", "NEXT"}:
+        return None
+    with get_engine().connect() as connection:
+        expiries = connection.execute(text(f"""
+            SELECT DISTINCT expiry FROM instruments
+            WHERE source = 'KITE' AND is_active = TRUE
+              AND exchange = :exchange AND name = :underlying
+              AND instrument_type = 'FUT' AND expiry >= :today {expiry_filter}
+            ORDER BY expiry ASC
+        """), params).scalars().all()
+        expiry_index = 1 if expiry_mode == "NEXT" else 0
+        if expiry_index >= len(expiries):
+            return None
+        contract = connection.execute(text("""
+            SELECT instrument_token, exchange, tradingsymbol, name, instrument_type,
+                   expiry, lot_size, tick_size
+            FROM instruments
+            WHERE source = 'KITE' AND is_active = TRUE
+              AND exchange = :exchange AND name = :underlying
+              AND instrument_type = 'FUT' AND expiry = :expiry
+            ORDER BY instrument_version DESC LIMIT 1
+        """), {"exchange": exchange, "underlying": underlying, "expiry": expiries[expiry_index]}).mappings().first()
+    if not contract:
+        return None
+    resolved = dict(contract)
+    resolved["instrument_token"] = int(resolved["instrument_token"])
+    resolved["lot_size"] = max(1, int(resolved.get("lot_size") or 1))
+    resolved["expiry"] = resolved["expiry"].strftime("%Y-%m-%d") if hasattr(resolved["expiry"], "strftime") else str(resolved["expiry"])
+    return resolved
+
+
 def _evaluate_records(rows: list[dict[str, Any]], *, side: str) -> tuple[list[dict[str, Any]], int]:
     """Validate required prices while preserving provider breakout/breakdown states."""
     incomplete = 0
@@ -398,7 +446,7 @@ def _set_execution_decision(symbol: str, side: str, status: str, reason: str, tr
 
 
 def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
-    """Create idempotent PAPER option-buy trades from confirmed reversal triggers."""
+    """Create idempotent PAPER Swing trades from confirmed reversal triggers."""
     from app.services.live_quotes import live_quotes
     from app.services import live_market_data, trade_terminal
 
@@ -474,7 +522,7 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
                        ("bearish", snapshot.get("bearish") or [])):
         prefix = "swing" + side.title()
         instrument = str(settings.get(prefix + "Instrument") or "OPTIONS").upper()
-        if instrument not in {"CASH", "OPTIONS"}:
+        if instrument not in {"CASH", "FUTURES", "OPTIONS"}:
             for row in rows:
                 _set_execution_decision(row.get("symbol"), side, "SKIPPED", f"{instrument} execution is not yet supported by the current Swing worker.")
             continue
@@ -485,10 +533,6 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
         if product not in allowed_products or order_type not in {"MARKET", "LIMIT"}:
             for row in rows:
                 _set_execution_decision(row.get("symbol"), side, "SKIPPED", f"Unsupported {instrument} product/order type combination: {product}/{order_type}.")
-            continue
-        if instrument == "CASH" and order_type != "MARKET":
-            for row in rows:
-                _set_execution_decision(row.get("symbol"), side, "SKIPPED", "CASH LIMIT execution requires a configured limit price; use MARKET or add an explicit limit-price setting.")
             continue
         option_strategy = None
         if instrument == "OPTIONS":
@@ -536,6 +580,11 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
                 if not isinstance(contract, dict):
                     _set_execution_decision(symbol, side, "SKIPPED", "NSE cash-equity instrument was not found in the active Kite instrument master.")
                     continue
+            elif instrument == "FUTURES":
+                contract = _resolve_future_contract(symbol, settings, prefix)
+                if not isinstance(contract, dict):
+                    _set_execution_decision(symbol, side, "SKIPPED", "No matching futures contract was found for the configured expiry in the active Kite instrument master.")
+                    continue
             else:
                 contract = (snapshot.get("option_contracts") or {}).get(symbol + ":" + side)
                 if not isinstance(contract, dict):
@@ -543,7 +592,7 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
                     continue
             token = int(contract.get("instrument_token") or 0)
             if token <= 0:
-                _set_execution_decision(symbol, side, "SKIPPED", "Resolved option contract has no valid Kite instrument token.")
+                _set_execution_decision(symbol, side, "SKIPPED", f"Resolved {instrument.lower()} contract has no valid Kite instrument token.")
                 continue
             # Kite subscriptions are asynchronous. Wait briefly for a tick that
             # arrived after this subscription instead of dropping the signal on
@@ -586,19 +635,23 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
                 _set_execution_decision(symbol, side, "SKIPPED", "Kite quote timestamp or LTP is invalid.")
                 continue
             if option_ltp <= 0:
-                _set_execution_decision(symbol, side, "SKIPPED", "Kite option LTP is missing or non-positive.")
+                _set_execution_decision(symbol, side, "SKIPPED", f"Kite {instrument.lower()} LTP is missing or non-positive.")
                 continue
 
-            lot_size = max(1, int(contract.get("lot_size") or 1))
+            lot_size = 1 if instrument == "CASH" else max(1, int(contract.get("lot_size") or 1))
             quantity_mode = str(settings.get(prefix + "QuantityMode") or "FIXED").upper()
             if quantity_mode == "CAPITAL":
-                allocation = min(max_capital, _number(settings.get(prefix + "Capital")) or max_capital)
-                quantity = int(allocation // (option_ltp if instrument == "CASH" else option_ltp * lot_size))
+                allocation = _number(settings.get(prefix + "Capital"))
+                if allocation is None or allocation <= 0:
+                    _set_execution_decision(symbol, side, "SKIPPED", "Capital-based quantity requires a positive side-specific capital allocation.")
+                    continue
+                contracts = int(allocation // (option_ltp if instrument == "CASH" else option_ltp * lot_size))
+                quantity = contracts if instrument == "CASH" else contracts * lot_size
             else:
                 configured_quantity = int(_number(settings.get(prefix + "Quantity")) or 1)
                 quantity = configured_quantity if instrument == "CASH" else configured_quantity * lot_size
-            if quantity <= 0 or quantity * option_ltp > max_capital:
-                _set_execution_decision(symbol, side, "SKIPPED", "Calculated quantity is zero or estimated trade value exceeds maximum capital per trade.")
+            if quantity <= 0:
+                _set_execution_decision(symbol, side, "SKIPPED", "Calculated quantity is zero for the configured quantity mode.")
                 continue
             if len(active) >= max_open:
                 _set_execution_decision(symbol, side, "SKIPPED", f"Maximum concurrent open trades ({max_open}) has been reached.")
@@ -621,7 +674,8 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
                 "instrument": instrument, "configured_option_strategy": option_strategy,
                 "configured_product": product, "configured_order_type": order_type,
                 "configured_strike_selection": settings.get(prefix + "StrikeSelection") if instrument == "OPTIONS" else None,
-                "configured_expiry": settings.get(prefix + "Expiry") if instrument == "OPTIONS" else None,
+                "configured_expiry": settings.get(prefix + "Expiry") if instrument in {"OPTIONS", "FUTURES"} else None,
+                "contract_expiry": contract.get("expiry"), "contract_lot_size": lot_size,
                 "triggered_at": datetime.now(IST).isoformat(), "entry_quote_price": option_ltp,
                 "quote_received_at": quote.get("received_at"),
             }
