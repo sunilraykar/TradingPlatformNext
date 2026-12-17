@@ -92,47 +92,118 @@ def _read_refresh_seconds() -> int:
         return 5
 
 
-def _resolve_option_contracts(bullish: list[dict[str, Any]], bearish: list[dict[str, Any]]) -> dict[str, Any]:
-    candidates: dict[str, tuple[str, float, str]] = {}
-    for side, rows, option_type in (("bullish", bullish, "CE"), ("bearish", bearish, "PE")):
+def _resolve_option_contracts(
+    bullish: list[dict[str, Any]],
+    bearish: list[dict[str, Any]],
+    settings: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Resolve each side's configured option type, strike offset and expiry."""
+    settings = settings or {}
+    candidates: dict[str, tuple[str, float, str, str]] = {}
+    for side, rows in (("Bullish", bullish), ("Bearish", bearish)):
+        prefix = "swing" + side
+        strategy = str(settings.get(prefix + "OptionStrategy") or ("BUY_CE" if side == "Bullish" else "BUY_PE")).upper()
+        if strategy not in {"BUY_CE", "BUY_PE", "SELL_CE", "SELL_PE"}:
+            continue
+        option_type = strategy.rsplit("_", 1)[1]
         for row in rows:
             symbol = str(row.get("symbol") or "").strip().upper()
             spot = _number(row.get("Price-S"))
             if symbol and spot is not None and spot > 0:
-                candidates[symbol + ":" + option_type] = (symbol, spot, option_type)
+                candidates[f"{symbol}:{side.lower()}"] = (symbol, spot, option_type, prefix)
     if not candidates:
         return {}
     results: dict[str, Any] = {}
     today = datetime.now(IST).date()
     with get_engine().connect() as connection:
-        for key, (underlying, spot, option_type) in candidates.items():
+        for key, (underlying, spot, option_type, prefix) in candidates.items():
             exchange = "BFO" if underlying in {"SENSEX", "BANKEX"} else "NFO"
-            row = connection.execute(text("""
+            expiry_mode = str(settings.get(prefix + "Expiry") or "NEAREST").upper()
+            if expiry_mode == "SPECIFIC":
+                expiry_text = str(settings.get(prefix + "SpecificExpiry") or "").strip()
+                try:
+                    expiry_date = datetime.strptime(expiry_text, "%Y-%m-%d").date()
+                except ValueError:
+                    results[key] = None
+                    continue
+                if expiry_date < today:
+                    results[key] = None
+                    continue
+                expiry_filter = "AND expiry = :expiry"
+                expiry_params = {"expiry": expiry_date}
+            else:
+                expiry_filter = ""
+                expiry_params = {}
+            expiries = connection.execute(text(f"""
+                SELECT DISTINCT expiry FROM instruments
+                WHERE source = 'KITE' AND is_active = TRUE
+                  AND exchange = :exchange AND name = :underlying
+                  AND instrument_type = :option_type
+                  AND expiry >= :today {expiry_filter}
+                ORDER BY expiry ASC
+            """), {
+                "exchange": exchange, "underlying": underlying, "option_type": option_type,
+                "today": today, **expiry_params,
+            }).scalars().all()
+            if not expiries:
+                results[key] = None
+                continue
+            expiry_index = 1 if expiry_mode == "NEXT" else 0
+            if expiry_index >= len(expiries):
+                results[key] = None
+                continue
+            selected_expiry = expiries[expiry_index]
+            strikes = connection.execute(text("""
+                SELECT DISTINCT strike FROM instruments
+                WHERE source = 'KITE' AND is_active = TRUE
+                  AND exchange = :exchange AND name = :underlying
+                  AND instrument_type = :option_type AND expiry = :expiry
+                  AND strike IS NOT NULL
+                ORDER BY strike ASC
+            """), {
+                "exchange": exchange, "underlying": underlying,
+                "option_type": option_type, "expiry": selected_expiry,
+            }).scalars().all()
+            strike_values = [float(value) for value in strikes]
+            if not strike_values:
+                results[key] = None
+                continue
+            atm_index = min(range(len(strike_values)), key=lambda i: (abs(strike_values[i] - spot), strike_values[i]))
+            strike_mode = str(settings.get(prefix + "StrikeSelection") or "ATM").upper()
+            offsets = {"ATM": 0, "ITM1": 1, "ITM2": 2, "OTM1": -1, "OTM2": -2}
+            if strike_mode not in offsets:
+                results[key] = None
+                continue
+            # For calls, lower strikes are ITM; for puts, higher strikes are ITM.
+            direction = -1 if option_type == "CE" else 1
+            strike_offset = offsets[strike_mode] * direction
+            selected_index = atm_index + strike_offset
+            if selected_index < 0 or selected_index >= len(strike_values):
+                results[key] = None
+                continue
+            selected_strike = strike_values[selected_index]
+            contract = connection.execute(text("""
                 SELECT instrument_token, exchange, tradingsymbol, name, instrument_type,
                        expiry, strike, lot_size, tick_size
                 FROM instruments
                 WHERE source = 'KITE' AND is_active = TRUE
                   AND exchange = :exchange AND name = :underlying
-                  AND instrument_type = :option_type
-                  AND expiry >= :today AND strike IS NOT NULL
-                ORDER BY expiry ASC, ABS(strike - :spot) ASC, strike ASC,
-                         instrument_version DESC
-                LIMIT 1
+                  AND instrument_type = :option_type AND expiry = :expiry AND strike = :strike
+                ORDER BY instrument_version DESC LIMIT 1
             """), {
                 "exchange": exchange, "underlying": underlying, "option_type": option_type,
-                "today": today, "spot": spot,
+                "expiry": selected_expiry, "strike": selected_strike,
             }).mappings().first()
-            if not row:
+            if not contract:
                 results[key] = None
                 continue
-            contract = dict(row)
-            contract["instrument_token"] = int(contract["instrument_token"])
-            contract["strike"] = float(contract["strike"])
-            contract["lot_size"] = int(contract["lot_size"] or 1)
-            contract["expiry"] = contract["expiry"].strftime("%d-%m-%Y") if hasattr(contract["expiry"], "strftime") else str(contract["expiry"])
-            results[key] = contract
+            resolved = dict(contract)
+            resolved["instrument_token"] = int(resolved["instrument_token"])
+            resolved["strike"] = float(resolved["strike"])
+            resolved["lot_size"] = int(resolved["lot_size"] or 1)
+            resolved["expiry"] = resolved["expiry"].strftime("%Y-%m-%d") if hasattr(resolved["expiry"], "strftime") else str(resolved["expiry"])
+            results[key] = resolved
     return results
-
 
 def _evaluate_records(rows: list[dict[str, Any]], *, side: str) -> tuple[list[dict[str, Any]], int]:
     """Validate required prices while preserving provider breakout/breakdown states."""
@@ -190,7 +261,7 @@ def refresh_swing_cache() -> None:
     bullish, bullish_incomplete = _evaluate_records(bullish, side="bullish")
     bearish, bearish_incomplete = _evaluate_records(bearish, side="bearish")
     try:
-        contracts = _resolve_option_contracts(bullish, bearish)
+        settings = _read_swing_settings()\n    contracts = _resolve_option_contracts(bullish, bearish, settings)
     except Exception:
         logger.exception("Unable to resolve Swing option contracts; retaining records without new contracts")
         with _cache_lock:
@@ -344,14 +415,15 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
         prefix = "swing" + side.title()
         if str(settings.get(prefix + "Instrument") or "OPTIONS").upper() != "OPTIONS":
             continue
-        # Current supported path is long options only: BUY CE / BUY PE, MIS, MARKET.
-        expected_strategy = "BUY_CE" if side == "bullish" else "BUY_PE"
-        if (str(settings.get(prefix + "OptionStrategy") or expected_strategy).upper() != expected_strategy
-                or str(settings.get(prefix + "Product") or "MIS").upper() != "MIS"
-                or str(settings.get(prefix + "OrderType") or "MARKET").upper() != "MARKET"
-                or str(settings.get(prefix + "StrikeSelection") or "ATM").upper() != "ATM"
-                or str(settings.get(prefix + "Expiry") or "NEAREST").upper() != "NEAREST"):
+        # Honor the configured option strategy, product and order type.
+        option_strategy = str(settings.get(prefix + "OptionStrategy") or ("BUY_CE" if side == "bullish" else "BUY_PE")).upper()
+        if option_strategy not in {"BUY_CE", "BUY_PE", "SELL_CE", "SELL_PE"}:
             continue
+        product = str(settings.get(prefix + "Product") or "MIS").upper()
+        order_type = str(settings.get(prefix + "OrderType") or "MARKET").upper()
+        if product not in {"MIS", "NRML"} or order_type not in {"MARKET", "LIMIT"}:
+            continue
+        direction = "BUY" if option_strategy.startswith("BUY_") else "SELL"
         if not _as_bool(settings.get("swingTrailingEnabled", True)):
             strategy = "L-FT-FSL"
         else:
@@ -370,7 +442,7 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
                 continue
             if sum(1 for trade in daily_trades if str(trade.get("underlying") or "").upper() == symbol) >= max_per_symbol:
                 continue
-            contract = (snapshot.get("option_contracts") or {}).get(symbol + ":" + opt_type)
+            contract = (snapshot.get("option_contracts") or {}).get(symbol + ":" + side)
             if not isinstance(contract, dict):
                 continue
             token = int(contract.get("instrument_token") or 0)
@@ -405,9 +477,9 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
             if len(active) >= max_open:
                 return
             stop = _risk_price(option_ltp, settings.get("swingStopLoss", 10),
-                               settings.get("swingStopLossUnit", "PERCENTAGE"), is_target=False)
+                               settings.get("swingStopLossUnit", "PERCENTAGE"), is_target=(direction == "SELL"))
             target = _risk_price(option_ltp, settings.get("swingTarget", 15),
-                                 settings.get("swingTargetUnit", "PERCENTAGE"), is_target=True)
+                                 settings.get("swingTargetUnit", "PERCENTAGE"), is_target=(direction == "BUY"))
             expiry_key = today.strftime("%Y%m%d")
             idempotency = f"swing:{expiry_key}:{symbol}:{side}:{token}"
             signal_snapshot = {
@@ -415,6 +487,9 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
                 "opposite_level": target_level, "provider_status": row.get("S_OI_Status" if side == "bullish" else "R_OI_Status"),
                 "star_rating": row.get("S_OI_BullishStarRating" if side == "bullish" else "R_OI_BearishStarRating"),
                 "trigger": "CMP <= SUPPORT" if side == "bullish" else "CMP >= RESISTANCE",
+                "configured_option_strategy": option_strategy, "configured_product": product,
+                "configured_order_type": order_type, "configured_strike_selection": settings.get(prefix + "StrikeSelection"),
+                "configured_expiry": settings.get(prefix + "Expiry"),
                 "triggered_at": datetime.now(IST).isoformat(), "option_ltp": option_ltp,
                 "option_quote_received_at": quote.get("received_at"),
             }
@@ -423,7 +498,8 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
                     "idempotency_key": idempotency, "execution_mode": "PAPER", "source": "SWING",
                     "strategy": "Swing " + side.title(), "underlying": symbol,
                     "instrument_symbol": contract.get("tradingsymbol"), "exchange": contract.get("exchange"),
-                    "instrument_token": token, "direction": "BUY", "quantity": quantity,
+                    "instrument_token": token, "direction": direction, "quantity": quantity,
+                    "product": product, "order_type": order_type,
                     "entry_price": option_ltp, "target": target, "stop_loss": stop,
                     "trailing_strategy": strategy, "entry_signal_snapshot": signal_snapshot,
                     "target_stop_loss_settings": {
