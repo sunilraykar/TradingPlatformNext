@@ -444,7 +444,7 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
                 boundary_signal == "BREAK DOWN" if side == "bullish"
                 else boundary_signal == "BREAK OUT"
             )
-            price_trigger = boundary is not None and (
+            price_trigger = cmp_value is not None and boundary is not None and (
                 cmp_value <= boundary if side == "bullish" else cmp_value >= boundary
             )
             triggered = cmp_value is not None and (immediate_signal or price_trigger)
