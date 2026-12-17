@@ -1223,7 +1223,7 @@ function SwingTradeSettings({ value, change }) {
         {(isCash || isFutures || isOptions) && select(prefix + 'Product', 'Product Type', isCash ? [['MIS','MIS — Intraday'],['CNC','CNC — Delivery']] : [['MIS','MIS — Intraday'],['NRML','NRML — Carry Forward']])}
         {(isCash || isFutures || isOptions) && select(prefix + 'OrderType', 'Order Type', [['MARKET','Market'],['LIMIT','Limit']])}
       </div>
-      {instrument === 'DISABLED' && <p className="settings-intro">This signal side will be ignored.</p>}{instrument !== 'DISABLED' && <p className="settings-intro">Automatic execution currently accepts OPTIONS with BUY CE (Bullish) or BUY PE (Bearish), ATM, nearest expiry, MIS and Market order. Other configurations are safely skipped.</p>}
+      {instrument === 'DISABLED' && <p className="settings-intro">This signal side will be ignored.</p>}{instrument !== 'DISABLED' && <p className="settings-intro">PAPER execution reads the selected option strategy, strike selection, expiry, product and order type. The selected combination must resolve to a valid Kite contract and fresh quote.</p>}
       {isCash && side === 'Bearish' && <p className="settings-intro">Cash SELL orders require an intraday product or sufficient holdings for delivery. Order eligibility will be checked before execution.</p>}
     </section>;
   };
