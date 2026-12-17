@@ -255,10 +255,10 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
             <td>{number(secondLevel)}</td>
             <td><span className="ltp-swing-stars">{number(row[starField])}</span></td>
             <td className="ltp-swing-entry-check">
-              <span className={'ltp-swing-status ' + (row.evaluation?.market_condition === 'BREAK_DOWN' ? 'breakdown' : row.evaluation?.market_condition === 'BREAK_OUT' ? 'breakout' : row.evaluation?.status === 'READY_FOR_STRATEGY' ? 'strong' : 'wtt')}>
-                {row.evaluation?.market_condition === 'BREAK_DOWN' ? 'BREAK DOWN' : row.evaluation?.market_condition === 'BREAK_OUT' ? 'BREAK OUT' : row.evaluation?.status === 'READY_FOR_STRATEGY' ? 'DATA READY' : 'CHECK DATA'}
+              <span className={'ltp-swing-status ' + (row.execution?.status === 'ACCEPTED' ? 'strong' : row.execution?.status === 'SKIPPED' ? 'wtt' : row.evaluation?.market_condition === 'BREAK_DOWN' ? 'breakdown' : row.evaluation?.market_condition === 'BREAK_OUT' ? 'breakout' : row.evaluation?.status === 'READY_FOR_STRATEGY' ? 'strong' : 'wtt')}>
+                {row.execution?.status === 'ACCEPTED' ? 'ACCEPTED' : row.execution?.status === 'SKIPPED' ? 'SKIPPED' : row.evaluation?.market_condition === 'BREAK_DOWN' ? 'BREAK DOWN' : row.evaluation?.market_condition === 'BREAK_OUT' ? 'BREAK OUT' : row.evaluation?.status === 'READY_FOR_STRATEGY' ? 'DATA READY' : 'CHECK DATA'}
               </span>
-              <small>{row.evaluation?.reason || 'Market data readiness has not been evaluated'}</small>
+              <small>{row.execution?.reason || row.evaluation?.reason || 'Waiting for execution assessment'}</small>
             </td>
           </tr>;
         })}
