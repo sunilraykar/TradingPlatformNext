@@ -221,7 +221,7 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
             if (sort.key === 'firstLevel') return n(row.S_OI_Reversal);
             if (sort.key === 'secondLevel') return n(row.R_OI_Reversal);
             if (sort.key === 'starRating') return n(row[starField]);
-            if (sort.key === 'optionContract') return String(optionContracts[String(row.symbol || '').toUpperCase() + ':' + (side === 'bullish' ? 'CE' : 'PE')]?.tradingsymbol || '').toUpperCase();
+            if (sort.key === 'optionContract') return String(optionContracts[String(row.symbol || '').toUpperCase() + ':' + side]?.tradingsymbol || '').toUpperCase();
             if (sort.key === 'distance') {
               const cmp = n(row['Price-S']);
               const level = n(side === 'bullish' ? row.S_OI_Reversal : row.R_OI_Reversal);
@@ -247,8 +247,8 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
             <td className="symbol"><button type="button" className="ltp-swing-symbol-link" onClick={() => onSymbolSelect?.(row.symbol)} title={`Open ${row.symbol} Option Chain`}>{row.symbol}</button></td><td>{number(row.lotSize)}</td>
             <td><span className={'ltp-swing-status ' + (status === 'STRONG' ? 'strong' : status === 'WTB' ? 'wtb' : status === 'WTT' ? 'wtt' : '')}>{status}</span></td>
             <td className="cmp"><button type="button" className="ltp-swing-cmp-link" onClick={() => onStockSelect?.(row, side)} title={`Open ${row.symbol} stock order at its reversal price`}>{number(row['Price-S'])}</button></td>
-            <td className="ltp-swing-option-contract" title={optionContracts[String(row.symbol || '').toUpperCase() + ':' + (side === 'bullish' ? 'CE' : 'PE')]?.expiry ? 'Nearest expiry · ' + optionContracts[String(row.symbol || '').toUpperCase() + ':' + (side === 'bullish' ? 'CE' : 'PE')].expiry : 'No listed option contract found'}>
-              {optionContracts[String(row.symbol || '').toUpperCase() + ':' + (side === 'bullish' ? 'CE' : 'PE')]?.tradingsymbol || '—'}
+            <td className="ltp-swing-option-contract" title={optionContracts[String(row.symbol || '').toUpperCase() + ':' + side]?.expiry ? 'Nearest expiry · ' + optionContracts[String(row.symbol || '').toUpperCase() + ':' + side].expiry : 'No listed option contract found'}>
+              {optionContracts[String(row.symbol || '').toUpperCase() + ':' + side]?.tradingsymbol || '—'}
             </td>
             <td>{number(firstLevel)}</td>
             <td>{levelDistance === null ? '—' : number(levelDistance)}</td>
