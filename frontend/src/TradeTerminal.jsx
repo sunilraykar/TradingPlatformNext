@@ -653,10 +653,6 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
             <p style={{ margin: '10px 0 0', fontSize: 12, color: 'var(--muted, #64748b)' }}>Target trail count (continues): {fmt(editTrade.target_trail_count ?? 0)}</p>
           </section>
         </div>
-        <div style={{ marginTop: 16, padding: 14, borderRadius: 9, background: 'rgba(59,130,246,0.10)', fontSize: 13, lineHeight: 1.6 }}>
-          <strong>Editing rules</strong><br />
-          Only Stop Loss and Target can be changed for active PAPER trades. Current market price is shown for reference. The existing trailing strategy and trail counts are preserved.
-        </div>
         {error && <div className="error-banner" role="alert" style={{ marginTop: 12 }}><span>{error}</span></div>}
         <div className="settings-actions" style={{ marginTop: 18 }}><span className="trade-paper-label">PAPER MODE · no broker order will be placed</span><button className="button secondary" type="button" onClick={() => setEditTrade(null)} disabled={editSaving}>Cancel</button><button className="button primary" type="button" onClick={saveTradeLevels} disabled={editSaving}>{editSaving ? 'Updating…' : 'Update'}</button></div>
       </div>
