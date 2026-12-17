@@ -2309,6 +2309,12 @@ export default function App({ user = null, onSignOut }) {
     navigateApp({ selectedOptionChainSymbol: normalized, applicationTab: 'option-chain' });
   }, [holdingsOptionAvailability, navigateApp]);
 
+  const openTradeOptionChain = useCallback((symbol) => {
+    const normalized = String(symbol || '').trim().toUpperCase();
+    if (!normalized) return;
+    navigateApp({ selectedOptionChainSymbol: normalized, applicationTab: 'option-chain' });
+  }, [navigateApp]);
+
   useEffect(() => {
     if (applicationTab !== 'kite' || kiteTab !== 'Holdings' || !Array.isArray(kiteData?.rows)) {
       setHoldingsOptionAvailability({});
@@ -2678,7 +2684,7 @@ export default function App({ user = null, onSignOut }) {
         <button type="button" className="button primary" onClick={reconnectKite} disabled={kiteReconnecting || kiteResetting}>{kiteReconnecting ? 'Waiting for Kite login…' : 'Login with Kite'}</button>
       </div>}
 
-      {applicationTab === 'settings' ? <SettingsPanel /> : applicationTab === 'trades' ? <TradeTerminal onUnderlyingSelect={openAutoTrenderUnderlying} /> : applicationTab === 'option-chain' ? <LtpOptionChainDashboard initialSymbol={selectedOptionChainSymbol} /> : applicationTab === 'autotrender' ? (autotrenderView === 'historical' ? <AutoTrenderHistoricalData autotrenderView={autotrenderView} navigateApp={navigateApp} mins={mins} autotrendSettings={autotrendSettings} /> : <>
+      {applicationTab === 'settings' ? <SettingsPanel /> : applicationTab === 'trades' ? <TradeTerminal onUnderlyingSelect={openAutoTrenderUnderlying} onOpenOptionChain={openTradeOptionChain} /> : applicationTab === 'option-chain' ? <LtpOptionChainDashboard initialSymbol={selectedOptionChainSymbol} /> : applicationTab === 'autotrender' ? (autotrenderView === 'historical' ? <AutoTrenderHistoricalData autotrenderView={autotrenderView} navigateApp={navigateApp} mins={mins} autotrendSettings={autotrendSettings} /> : <>
       <section className="control-panel">
         <div className="index-switch" aria-label="Select index">
           <button type="button" className={showAllIndices ? 'selected' : ''} onClick={() => navigateApp({ showAllIndices: true })}>DASHBOARD</button>
