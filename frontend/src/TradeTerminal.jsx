@@ -792,7 +792,7 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
       </div>
     </div>
     {datePeriod === 'CUSTOM' && <div className="trade-custom-date-range">
-      <label>From <input type="date" value={customStartDate} max={todayKey} onChange={(event) => { setCustomStartDate(event.target.value); setShowAllOpen(false); setShowAllClosed(false); }} /></label>
+      <label>From <input type="date" value={customStartDate} max={todayKey} onChange={(event) => { const nextStart = event.target.value; setCustomStartDate(nextStart); if (customEndDate < nextStart) setCustomEndDate(nextStart); setShowAllOpen(false); setShowAllClosed(false); }} /></label>
       <label>To <input type="date" value={customEndDate} min={customStartDate} max={todayKey} onChange={(event) => { setCustomEndDate(event.target.value); setShowAllOpen(false); setShowAllClosed(false); }} /></label>
     </div>}
     <div className="trade-terminal-filters">
