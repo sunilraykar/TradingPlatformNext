@@ -58,18 +58,23 @@ export function calculateInitialTargetSL(inputRows, spotValue) {
   const lower = rows[atmIndex - 1] || null;
   const higher = rows[atmIndex + 1] || null;
 
+  // If spot is already strictly beyond ATM in the trade direction, that
+  // ATM checkpoint is considered crossed and the next listed strike is due.
+  const bullishTargetRow = spot > atm.strike ? higher || atm : atm;
+  const bearishTargetRow = spot < atm.strike ? lower || atm : atm;
+
   return {
     spot,
     atmStrike: atm.strike,
     bullish: {
-      targetStrike: atm.strike,
-      target: atm.callReversal,
+      targetStrike: bullishTargetRow.strike,
+      target: bullishTargetRow.callReversal,
       stopLossStrike: lower?.strike ?? null,
       stopLoss: lower?.putReversal ?? null,
     },
     bearish: {
-      targetStrike: atm.strike,
-      target: atm.putReversal,
+      targetStrike: bearishTargetRow.strike,
+      target: bearishTargetRow.putReversal,
       stopLossStrike: higher?.strike ?? null,
       stopLoss: higher?.callReversal ?? null,
     },
