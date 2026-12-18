@@ -24,7 +24,7 @@ from app.api.notifications import router as notifications_router
 from app.api.routes import router
 from app.api.subscription_test import router as subscription_test_router
 from app.api.telegram import router as telegram_router
-from app.api.trades import router as trades_router
+from app.api.trades import ensure_live_exit_schema, router as trades_router
 from app.api.system_logs import router as system_logs_router
 from app.api.system_logs import ensure_logs_schema, record_event
 from app.auth.security import get_session_user, verify_csrf_token
@@ -160,6 +160,7 @@ async def lifespan(application: FastAPI):
 
     ensure_notification_schema()
     autotrender_kite_execution.ensure_schema()
+    ensure_live_exit_schema()
     system_alerts.install_system_alert_handler()
     ensure_portfolio_snapshot_schema()
     # Restore a valid persisted APIPLATFORM JWT without starting another login.
