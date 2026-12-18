@@ -622,6 +622,7 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
     const capital = calculateCapitalUsed(trade);
     return capital === null ? total : total + capital;
   }, 0);
+  const netPnlReturnPercent = capitalUsedSummary > 0 ? (pnlSummary.net / capitalUsedSummary) * 100 : null;
 
 
   return <section className="trade-terminal-page">
@@ -633,7 +634,7 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
 
       <div className="metric" style={{ padding: "8px 10px", minHeight: 0 }}><span style={{ fontSize: "0.75rem" }}>Total Profit</span><strong style={{ fontSize: "1rem" }} className="holding-pnl-positive">{formatPnl(pnlSummary.profit)}</strong></div>
       <div className="metric" style={{ padding: "8px 10px", minHeight: 0 }}><span style={{ fontSize: "0.75rem" }}>Total Loss</span><strong style={{ fontSize: "1rem" }} className="holding-pnl-negative">{formatPnl(-pnlSummary.loss)}</strong></div>
-      <div className="metric" style={{ padding: "8px 10px", minHeight: 0 }}><span style={{ fontSize: "0.75rem" }}>Net P&amp;L</span><strong style={{ fontSize: "1rem" }} className={pnlSummary.net >= 0 ? 'holding-pnl-positive' : 'holding-pnl-negative'}>{formatPnl(pnlSummary.net)}</strong></div>
+      <div className="metric" style={{ padding: "8px 10px", minHeight: 0 }}><span style={{ fontSize: "0.75rem" }}>Net P&amp;L</span><strong style={{ fontSize: "1rem" }} className={pnlSummary.net >= 0 ? 'holding-pnl-positive' : 'holding-pnl-negative'}>{formatPnl(pnlSummary.net)}</strong><small style={{ fontSize: "0.75rem", fontWeight: 700 }} className={netPnlReturnPercent === null ? 'holding-pnl-zero' : netPnlReturnPercent >= 0 ? 'holding-pnl-positive' : 'holding-pnl-negative'}>{netPnlReturnPercent === null ? '—' : `${netPnlReturnPercent >= 0 ? '+' : ''}${netPnlReturnPercent.toFixed(2)}% of capital`}</small></div>
 
     </div>
     </div>
