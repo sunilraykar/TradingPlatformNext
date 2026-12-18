@@ -22,6 +22,70 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/trades", tags=["trade terminal"])
 
 
+def ensure_live_exit_schema() -> None:
+    """Create the durable one-exit-attempt guard for manually closed LIVE trades."""
+    with get_engine().begin() as connection:
+        connection.execute(text("""
+            CREATE TABLE IF NOT EXISTS trade_live_exit_requests (
+                trade_id VARCHAR(64) NOT NULL PRIMARY KEY,
+                status VARCHAR(24) NOT NULL,
+                broker_order_id VARCHAR(64) NULL,
+                last_error VARCHAR(1000) NULL,
+                created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+                    ON UPDATE CURRENT_TIMESTAMP(6),
+                KEY ix_trade_live_exit_status (status, updated_at)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        """))
+
+
+def _claim_live_exit(trade_id: str) -> None:
+    """Atomically claim the only permitted LIVE exit submission for a trade."""
+    ensure_live_exit_schema()
+    with get_engine().begin() as connection:
+        result = connection.execute(text("""
+            INSERT IGNORE INTO trade_live_exit_requests (trade_id, status)
+            VALUES (:trade_id, 'SUBMITTING')
+        """), {"trade_id": trade_id})
+        if result.rowcount == 1:
+            return
+        existing = connection.execute(text("""
+            SELECT status, broker_order_id
+            FROM trade_live_exit_requests
+            WHERE trade_id = :trade_id
+        """), {"trade_id": trade_id}).mappings().first()
+    if existing:
+        order_ref = f" Broker order ID: {existing['broker_order_id']}." if existing.get("broker_order_id") else ""
+        raise HTTPException(
+            status_code=409,
+            detail=f"A LIVE exit attempt is already recorded ({existing['status']}). Check Kite Orders before taking any further action.{order_ref}",
+        )
+    raise HTTPException(status_code=503, detail="Could not safely claim the LIVE exit request. No order was submitted.")
+
+
+def _save_live_exit_result(
+    trade_id: str,
+    status: str,
+    *,
+    order_id: str | None = None,
+    error: str | None = None,
+) -> None:
+    with get_engine().begin() as connection:
+        connection.execute(text("""
+            UPDATE trade_live_exit_requests
+            SET status = :status,
+                broker_order_id = COALESCE(:order_id, broker_order_id),
+                last_error = :error,
+                updated_at = CURRENT_TIMESTAMP(6)
+            WHERE trade_id = :trade_id
+        """), {
+            "trade_id": trade_id,
+            "status": status,
+            "order_id": order_id,
+            "error": error[:1000] if error else None,
+        })
+
+
 class TradeCreate(BaseModel):
     idempotency_key: str | None = Field(default=None, min_length=1, max_length=100)
     execution_mode: Literal["PAPER", "LIVE"] = "PAPER"
@@ -304,6 +368,11 @@ def close_live_trade(trade_id: str) -> dict[str, Any]:
     trade = next((item for item in trade_terminal.list_trades() if item.get("trade_id") == trade_id), None)
     if not trade or trade.get("execution_mode") != "LIVE" or str(trade.get("status", "OPEN")).upper() in {"CLOSED","CANCELLED","REJECTED","EXPIRED"}:
         raise HTTPException(status_code=404, detail="Active LIVE position not found")
+
+    # The unique trade_id claim is durable across refreshes, retries, and backend
+    # workers. Never release an ambiguous attempt: Kite may have accepted it even
+    # if the network failed before the response reached this application.
+    _claim_live_exit(trade_id)
     try:
         provider = get_kite_provider()
         tx = "SELL" if str(trade.get("direction", "BUY")).upper() == "BUY" else "BUY"
@@ -316,13 +385,29 @@ def close_live_trade(trade_id: str) -> dict[str, Any]:
             order_type="MARKET",
             validity="DAY",
         )
-        # Do not locally mark closed; the subsequent broker reconciliation determines fill/state.
-        reconciliation = reconcile_live_terminal_positions()["reconciliation"]
-        return {"broker_order_id": order_id, "reconciliation": reconciliation, "message": "Market exit submitted to Kite; position state remains broker-reconciled."}
     except KiteOrderRejectedError as exc:
+        _save_live_exit_result(trade_id, "REJECTED", error=str(exc))
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except KiteProviderError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        _save_live_exit_result(trade_id, "UNKNOWN", error=str(exc))
+        raise HTTPException(
+            status_code=502,
+            detail="Kite submission outcome is uncertain. The exit is locked to prevent a duplicate order; check Kite Orders before contacting support.",
+        ) from exc
+
+    # Persist the broker order ID before attempting reconciliation. If the
+    # reconciliation call fails, a retry still cannot submit a second exit.
+    _save_live_exit_result(trade_id, "SUBMITTED", order_id=str(order_id))
+    try:
+        reconciliation = reconcile_live_terminal_positions()["reconciliation"]
+    except HTTPException as exc:
+        logger.warning("LIVE exit %s submitted for trade %s; reconciliation pending: %s", order_id, trade_id, exc.detail)
+        reconciliation = {"status": "pending", "message": "Broker exit submitted; reconciliation will update the trade state."}
+    return {
+        "broker_order_id": order_id,
+        "reconciliation": reconciliation,
+        "message": "Market exit submitted to Kite; position state remains broker-reconciled.",
+    }
 
 
 @router.post("/retry-persistence")
