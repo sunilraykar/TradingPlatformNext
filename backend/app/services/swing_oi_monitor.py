@@ -179,9 +179,10 @@ def _process_trade(trade: dict[str, Any], spot: float, rows: list[dict[str, Any]
     target = _num(state.get("target"))
     stop = _num(state.get("stop_loss"))
     progression_count = int(state.get("progression_count") or 0)
+    blocked_on_missing_reversal = False
 
     # Process every strictly crossed listed strike in order. A missing reversal
-    # blocks progression at that strike; it is never skipped.
+    # blocks progression at that strike; it is never skipped or marked processed.
     while _strictly_crossed(bullish, previous, spot, current_target_strike):
         if current_target_strike == final_strike:
             break
@@ -192,6 +193,7 @@ def _process_trade(trade: dict[str, Any], spot: float, rows: list[dict[str, Any]
         target_field = "calReversal" if bullish else "putReversal"
         next_target = _reversal(next_row, target_field)
         if next_target is None:
+            blocked_on_missing_reversal = True
             break
         current_target_strike = next_strike
         target = next_target
@@ -211,7 +213,9 @@ def _process_trade(trade: dict[str, Any], spot: float, rows: list[dict[str, Any]
     new_state = {
         **state,
         "previous_spot": previous,
-        "last_processed_spot": spot,
+        # Keep the prior spot when blocked so a later valid reversal can
+        # retry the same already-crossed checkpoint without requiring a recross.
+        "last_processed_spot": previous if blocked_on_missing_reversal else spot,
         "target_strike": current_target_strike,
         "target": target,
         "stop_loss": stop,
