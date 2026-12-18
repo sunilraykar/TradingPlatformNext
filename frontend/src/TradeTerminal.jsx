@@ -200,6 +200,9 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
   const [sourceFilter, setSourceFilter] = useState('ALL');
   const [pnlFilter, setPnlFilter] = useState('ALL');
   const [selectedTradingDate, setSelectedTradingDate] = useState(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()));
+  const [datePeriod, setDatePeriod] = useState('DAY');
+  const [customStartDate, setCustomStartDate] = useState(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()));
+  const [customEndDate, setCustomEndDate] = useState(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()));
   const [showAllOpen, setShowAllOpen] = useState(true);
   const [showAllClosed, setShowAllClosed] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -347,25 +350,70 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
   };
   const todayKey = indiaDateKey(new Date());
   const selectedDateObject = new Date(`${selectedTradingDate}T00:00:00Z`);
-  const selectedTradingDateLabel = Number.isFinite(selectedDateObject.getTime())
-    ? new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }).format(selectedDateObject)
-    : selectedTradingDate;
-  const shiftTradingDate = (days) => {
+  const formatDateKey = (date) => date.toISOString().slice(0, 10);
+  const formatShortDate = (dateKey) => {
+    const date = new Date(`${dateKey}T00:00:00Z`);
+    return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric' }).format(date) : dateKey;
+  };
+  const periodBounds = (() => {
+    const anchor = new Date(`${selectedTradingDate}T00:00:00Z`);
+    if (!Number.isFinite(anchor.getTime())) return { start: selectedTradingDate, end: selectedTradingDate };
+    if (datePeriod === 'WEEK') {
+      const start = new Date(anchor);
+      start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
+      const end = new Date(start);
+      end.setUTCDate(end.getUTCDate() + 6);
+      return { start: formatDateKey(start), end: formatDateKey(end) };
+    }
+    if (datePeriod === 'MONTH') {
+      const start = new Date(Date.UTC(anchor.getUTCFullYear(), anchor.getUTCMonth(), 1));
+      const end = new Date(Date.UTC(anchor.getUTCFullYear(), anchor.getUTCMonth() + 1, 0));
+      return { start: formatDateKey(start), end: formatDateKey(end) };
+    }
+    if (datePeriod === 'CUSTOM') {
+      return { start: customStartDate || selectedTradingDate, end: customEndDate || customStartDate || selectedTradingDate };
+    }
+    return { start: selectedTradingDate, end: selectedTradingDate };
+  })();
+  const selectedTradingDateLabel = datePeriod === 'MONTH'
+    ? new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(selectedDateObject)
+    : datePeriod === 'WEEK' || datePeriod === 'CUSTOM'
+      ? `${formatShortDate(periodBounds.start)} – ${formatShortDate(periodBounds.end)}`
+      : Number.isFinite(selectedDateObject.getTime())
+        ? new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }).format(selectedDateObject)
+        : selectedTradingDate;
+  const activateDatePeriod = (period) => {
+    setDatePeriod(period);
+    setShowAllOpen(false);
+    setShowAllClosed(false);
+  };
+  const shiftTradingDate = (direction) => {
     const next = new Date(`${selectedTradingDate}T00:00:00Z`);
-    next.setUTCDate(next.getUTCDate() + days);
-    const nextKey = next.toISOString().slice(0, 10);
-    if (nextKey <= todayKey) setSelectedTradingDate(nextKey);
+    if (datePeriod === 'WEEK') next.setUTCDate(next.getUTCDate() + direction * 7);
+    else if (datePeriod === 'MONTH') next.setUTCMonth(next.getUTCMonth() + direction);
+    else next.setUTCDate(next.getUTCDate() + direction);
+    const nextKey = formatDateKey(next);
+    if (nextKey <= todayKey) {
+      setSelectedTradingDate(nextKey);
+      if (datePeriod === 'CUSTOM') {
+        setCustomStartDate(nextKey);
+        setCustomEndDate(nextKey);
+      }
+      setShowAllOpen(false);
+      setShowAllClosed(false);
+    }
   };
   const tradesMatchingBaseFilters = showAllOpen || showAllClosed
     ? trades.filter((trade) => showAllOpen ? !isTerminalStatus(trade.status) : String(trade.status || '').toUpperCase() === 'CLOSED')
     : trades.filter((trade) => {
-      const createdKey = indiaDateKey(trade.created_at || trade.updated_at);
+      const createdKey = indiaDateKey(trade.entry_time || trade.created_at || trade.updated_at);
       const normalizedSource = String(trade.source || '').toUpperCase();
       const sourceMatches = sourceFilter === 'ALL' || normalizedSource === sourceFilter ||
         (sourceFilter === 'AUTOTRENDER' && normalizedSource.includes('AUTO'));
       const statusValue = String(trade.status || '').toUpperCase();
       const statusMatches = status === 'ALL' || (status === 'OPEN' && !['CLOSED','CANCELLED','REJECTED','EXPIRED'].includes(statusValue)) || statusValue === status;
-      return (mode === 'ALL' || trade.execution_mode === mode) && statusMatches && sourceMatches && createdKey === selectedTradingDate;
+      const dateMatches = createdKey >= periodBounds.start && createdKey <= periodBounds.end;
+      return (mode === 'ALL' || trade.execution_mode === mode) && statusMatches && sourceMatches && dateMatches;
     });
   const tradesMatchingOtherFilters = tradesMatchingBaseFilters.filter((trade) => {
     if (pnlFilter === 'ALL') return true;
@@ -731,13 +779,20 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
     </div>
     <section className="panel trade-date-filter-panel">
     <div className="trade-date-navigator" aria-label="Select trading date">
-      <button type="button" className="trade-date-nav-button" aria-label="Previous trading date" onClick={() => shiftTradingDate(-1)}>‹</button>
+      <button type="button" className="trade-date-nav-button" aria-label={`Previous ${datePeriod.toLowerCase()}`} onClick={() => shiftTradingDate(-1)}>‹</button>
       <div className="trade-date-navigator-label">
-        <span>SELECTED TRADING DATE</span>
+        <span>SELECTED TRADING {datePeriod === 'DAY' ? 'DATE' : 'PERIOD'}</span>
         <strong>{selectedTradingDateLabel}</strong>
       </div>
-      <button type="button" className="trade-date-nav-button" aria-label="Next trading date" onClick={() => shiftTradingDate(1)} disabled={selectedTradingDate >= todayKey}>›</button>
+      <button type="button" className="trade-date-nav-button" aria-label={`Next ${datePeriod.toLowerCase()}`} onClick={() => shiftTradingDate(1)} disabled={periodBounds.end >= todayKey}>›</button>
+      <div className="trade-date-period-controls" role="group" aria-label="Date period">
+        { [['DAY','Day'],['WEEK','Week'],['MONTH','Month'],['CUSTOM','Custom']].map(([value,label]) => <button key={value} type="button" className={datePeriod === value ? 'trade-filter-button active' : 'trade-filter-button'} aria-pressed={datePeriod === value} onClick={() => activateDatePeriod(value)}>{label}</button>) }
+      </div>
     </div>
+    {datePeriod === 'CUSTOM' && <div className="trade-custom-date-range">
+      <label>From <input type="date" value={customStartDate} max={todayKey} onChange={(event) => { setCustomStartDate(event.target.value); setShowAllOpen(false); setShowAllClosed(false); }} /></label>
+      <label>To <input type="date" value={customEndDate} min={customStartDate} max={todayKey} onChange={(event) => { setCustomEndDate(event.target.value); setShowAllOpen(false); setShowAllClosed(false); }} /></label>
+    </div>}
     <div className="trade-terminal-filters">
       <div className="trade-filter-group trade-show-all-group">
         <button
