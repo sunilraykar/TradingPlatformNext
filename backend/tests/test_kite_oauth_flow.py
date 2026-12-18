@@ -95,3 +95,31 @@ def test_kite_cancelled_callback_does_not_require_request_token(monkeypatch):
 
     assert callback.status_code == 401
     assert exchanged == []
+
+
+
+def test_kite_login_retries_open_trade_subscriptions(monkeypatch):
+    _configure(monkeypatch)
+    monkeypatch.setattr(
+        routes,
+        "get_settings",
+        lambda: SimpleNamespace(kite_api_key="test-api-key", kite_api_secret="test-api-secret"),
+    )
+    session = SimpleNamespace(user_id="SUNIL", access_token="access-token")
+    monkeypatch.setattr(routes.KiteProvider, "exchange_request_token", lambda **kwargs: session)
+    monkeypatch.setattr(routes, "save_session", lambda user_id, access_token: None)
+    monkeypatch.setattr(routes.live_market_data, "invalidate_session", lambda: None)
+    monkeypatch.setattr(routes, "configure_active_kite_session", lambda token: None)
+    monkeypatch.setattr(routes.live_market_data, "start", lambda: None)
+
+    from app.services import trade_terminal
+
+    restored = []
+    monkeypatch.setattr(
+        trade_terminal,
+        "subscribe_open_trades",
+        lambda: restored.append(True) or {"subscribed": 3, "unresolved": 0},
+    )
+
+    assert routes._exchange_and_save("request-token") == "SUNIL"
+    assert restored == [True]
