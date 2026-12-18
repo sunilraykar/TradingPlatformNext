@@ -108,8 +108,9 @@ export default function MobileApp({ user, onSignOut }) {
     let stopped = false, socket, timer;
     const connect = () => {
       if (stopped) return;
-      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-      socket = new WebSocket(proto + '//' + location.host + '/api/v1/trades/stream');
+      const apiOrigin = new URL(API || location.origin, location.origin);
+      const proto = apiOrigin.protocol === 'https:' ? 'wss:' : 'ws:';
+      socket = new WebSocket(proto + '//' + apiOrigin.host + '/api/v1/trades/stream');
       socket.onmessage = (event) => { try { const m = JSON.parse(event.data); if (m.type === 'snapshot' && Array.isArray(m.trades)) setTrades(m.trades); else if (m.trade) setTrades((old) => [m.trade, ...old.filter((t) => t.trade_id !== m.trade.trade_id)]); } catch { /* ignore malformed event */ } };
       socket.onclose = () => { if (!stopped) timer = setTimeout(connect, 2500); };
       socket.onerror = () => socket.close();
