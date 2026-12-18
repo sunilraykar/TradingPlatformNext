@@ -29,8 +29,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never intercept API/auth endpoints, health checks, or navigations. A
-  // navigation gets a simple offline page only when the network is unavailable.
+  // Never intercept API/auth endpoints, health checks, or cache HTML documents.
   if (url.pathname.startsWith('/api/') || url.pathname === '/health') return;
 
   if (request.mode === 'navigate') {
@@ -43,24 +42,20 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Runtime-cache only static frontend assets. No JSON, HTML, API payloads,
-  // credentials, account data, or trading records are eligible.
+  // Cache-first is safe for versioned Vite build assets. Only static frontend
+  // assets are eligible; JSON, credentials, account data, and trade records are not.
   const isStaticAsset = /\.(?:js|css|svg|png|jpg|jpeg|webp|ico|woff2?)$/i.test(url.pathname);
   if (!isStaticAsset) return;
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(request);
-    const network = fetch(request).then((response) => {
-      if (response.ok && response.type === 'basic') {
-        cache.put(request, response.clone()).catch(() => {});
-      }
-      return response;
-    });
-    if (cached) {
-      event.waitUntil(network.catch(() => {}));
-      return cached;
+    if (cached) return cached;
+
+    const response = await fetch(request);
+    if (response.ok && response.type === 'basic') {
+      await cache.put(request, response.clone());
     }
-    return network;
+    return response;
   })());
 });
