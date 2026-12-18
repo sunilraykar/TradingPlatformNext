@@ -20,13 +20,29 @@ function pnl(t) {
   return (exit - entry) * q * (String(t.direction || 'BUY').toUpperCase() === 'SELL' ? -1 : 1);
 }
 function openPnl(t) {
+  // LIVE P&L must come from broker reconciliation; the terminal's original
+  // quantity is not necessarily the remaining open quantity after partial exits.
+  if (String(t.execution_mode || '').toUpperCase() === 'LIVE') {
+    const brokerPnl = t.broker_pnl;
+    return brokerPnl !== null && brokerPnl !== undefined && Number.isFinite(Number(brokerPnl))
+      ? Number(brokerPnl) : null;
+  }
   const rawEntry = t.average_entry_price ?? t.entry_price;
   const rawMark = t.last_price;
-  const rawQty = t.open_quantity ?? t.quantity;
+  const rawQty = t.quantity;
   if (rawEntry === null || rawEntry === undefined || rawMark === null || rawMark === undefined || rawQty === null || rawQty === undefined) return null;
   const entry = Number(rawEntry), mark = Number(rawMark), q = Number(rawQty);
   if (!Number.isFinite(entry) || !Number.isFinite(mark) || !Number.isFinite(q)) return null;
   return (mark - entry) * q * (String(t.direction || 'BUY').toUpperCase() === 'SELL' ? -1 : 1);
+}
+function quoteStatus(t, marketConnected) {
+  if (!marketConnected) return 'Feed disconnected';
+  if (String(t.quote_state || '').toUpperCase() !== 'LIVE') return 'Waiting for quote';
+  const stamp = Date.parse(t.last_market_data_at || t.quote_received_at || t.quote_timestamp || '');
+  if (!Number.isFinite(stamp)) return 'Quote time unavailable';
+  const ageMs = Date.now() - stamp;
+  if (ageMs > 60_000) return 'Last tick ' + Math.floor(ageMs / 60_000) + 'm ago';
+  return 'Live quote';
 }
 function dateIST(v) {
   if (!v) return '';
@@ -109,11 +125,14 @@ export default function MobileApp({ user, onSignOut }) {
     if (range === 'CUSTOM') { a = from; b = to; }
     return closed.filter((t) => { const day = dateIST(t.closed_at || t.updated_at || t.created_at); return day && (!a || day >= a) && (!b || day <= b); });
   }, [closed, range, from, to]);
-  const activePnlValues = open.map(openPnl).filter((v) => v !== null);
-  const activePnl = activePnlValues.reduce((s, v) => s + v, 0);
+  const activePnlValues = open.map(openPnl);
+  const activePnl = activePnlValues.every((v) => v !== null)
+    ? activePnlValues.reduce((s, v) => s + v, 0) : null;
   const netHistorical = historical.reduce((s, t) => s + (pnl(t) || 0), 0);
-  const kiteConnected = kite?.authenticated === true || kite?.session_configured === true || kite?.status === 'connected';
-  const marketConnected = market?.connected === true || market?.state === 'connected';
+  const kiteConnected = kite?.authenticated === true;
+  const kiteStatusLabel = kiteConnected ? 'Kite connected'
+    : kite?.status === 'api_unavailable' ? 'Kite API unavailable' : 'Kite login required';
+  const marketConnected = market?.connected === true && market?.state === 'connected';
 
   async function editLevels(e) {
     e.preventDefault(); if (!(Number(sl) > 0) || !(Number(target) > 0)) { setError('Stop-Loss and Target must be positive.'); return; }
@@ -145,6 +164,7 @@ export default function MobileApp({ user, onSignOut }) {
     return <article className="mt-trade-card" key={t.trade_id} onClick={() => isClosed && setDetail(t)}>
       <div className="mt-card-head"><strong>{t.instrument_symbol || t.underlying || 'Trade'}</strong><span className={'mt-badge ' + (isClosed ? 'closed' : t.execution_mode === 'LIVE' ? 'live' : 'paper')}>{isClosed ? 'CLOSED' : t.execution_mode || 'PAPER'}</span></div>
       <div className="mt-trade-data"><span>Entry <b>{money(t.average_entry_price ?? t.entry_price)}</b></span><span>{isClosed ? 'Exit' : 'LTP'} <b>{money(isClosed ? (t.average_exit_price ?? t.exit_price) : t.last_price)}</b></span></div>
+      {!isClosed && <small className="mt-quote-state">{quoteStatus(t, marketConnected)}</small>}
       <div className="mt-card-foot"><span>Qty {qty(t.quantity)}</span><Pnl value={p}/></div>
       {!isClosed && t.execution_mode === 'LIVE' && <div className="mt-actions" onClick={(e) => e.stopPropagation()}>{pendingExitIds.has(t.trade_id) ? <span className="mt-exit-pending">Exit submitted · Awaiting reconciliation</span> : <><button onClick={() => { setEditing(t); setSl(t.stop_loss ?? ''); setTarget(t.target ?? ''); }}>Modify SL / Target</button><button className="danger" onClick={() => setClosing(t)}>Close trade</button></>}</div>}
       {isClosed && <div className="mt-closed-hint">Closed {dateTime(t.closed_at || t.updated_at)} <Icon name="next"/></div>}
@@ -160,7 +180,7 @@ export default function MobileApp({ user, onSignOut }) {
         <p>Sign in to your Zerodha Kite account to access holdings and manage your existing trades.</p>
         <button className="mt-primary" disabled={busy} onClick={kiteLogin}>{busy ? 'Connecting…' : 'Login with Kite'}</button>
         <div className="mt-note"><Icon name="info"/> You will be redirected to Zerodha Kite for secure authentication. Your Kite API credentials remain on the backend.</div>
-        <div className="mt-connection-status"><span className={'mt-dot ' + (kiteConnected ? 'online' : '')}/>{kiteConnected ? 'Kite session connected' : 'Kite session not connected'}</div>
+        <div className="mt-connection-status"><span className={'mt-dot ' + (kiteConnected ? 'online' : '')}/>{kiteStatusLabel}</div>
       </main>
     </div>;
   }
@@ -182,7 +202,7 @@ export default function MobileApp({ user, onSignOut }) {
     <main className="mt-content">
       {tab === 'home' && <>
         <div className="mt-page-title"><div><h1>Overview</h1><p>{new Date().toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',weekday:'long',day:'2-digit',month:'short'})}</p></div><span className={'mt-market ' + (marketConnected ? 'online' : '')}>{marketConnected ? 'Market data connected' : 'Market data unavailable'}</span></div>
-        <section className="mt-hero"><span>Active Trades · Unrealised P&amp;L</span><strong>{money(activePnl)}</strong><div><span>{open.length} open trades</span><span>{kiteConnected ? 'Kite connected' : 'Kite login required'}</span></div></section>
+        <section className="mt-hero"><span>Active Trades · Unrealised P&amp;L</span><strong>{money(activePnl)}</strong><div><span>{open.length} open trades</span><span>{kiteStatusLabel}</span></div></section>
         <div className="mt-metrics"><article><span>Open Trades</span><b>{open.length}</b></article><article><span>Closed Today</span><b>{closed.filter((t) => dateIST(t.closed_at || t.updated_at) === today()).length}</b></article></div>
         <div className="mt-heading-row"><h2>Active Trades</h2><button onClick={() => { setTab('trades'); setFilter('OPEN'); }}>View all <Icon name="next"/></button></div>
         {loading ? <div className="mt-empty">Loading trades…</div> : open.slice(0,4).map((t) => tradeCard(t,false))}
@@ -208,7 +228,7 @@ export default function MobileApp({ user, onSignOut }) {
       </>}
       {tab === 'settings' && <>
         <div className="mt-page-title"><div><h1>Settings</h1><p>Account and application</p></div></div>
-        <section className="mt-info-card"><h2>Kite Account</h2><div className="mt-setting-row"><div><b>{kiteConnected ? 'Connected' : 'Not connected'}</b><small>{kite?.user_id || kite?.user_name || 'Zerodha Kite'}</small></div><span className={'mt-dot ' + (kiteConnected ? 'online' : '')}/></div><button className="mt-primary" onClick={() => setShowKiteConnect(true)}>{kiteConnected ? 'Reconnect Kite' : 'Login with Kite'}</button></section>
+        <section className="mt-info-card"><h2>Kite Account</h2><div className="mt-setting-row"><div><b>{kiteStatusLabel}</b><small>{kite?.user_id || kite?.user_name || 'Zerodha Kite'}</small></div><span className={'mt-dot ' + (kiteConnected ? 'online' : '')}/></div><button className="mt-primary" onClick={() => setShowKiteConnect(true)}>{kiteConnected ? 'Reconnect Kite' : 'Login with Kite'}</button></section>
         <section className="mt-info-card"><h2>Application Account</h2><b>{user?.name || user?.email || 'Signed in'}</b><small>{user?.role || 'User'}</small><button className="mt-secondary" onClick={onSignOut}><Icon name="logout"/> Sign out</button></section>
         <section className="mt-info-card"><h2>Appearance</h2><div className="mt-setting-row"><div><b>Dark theme</b><small>Navy · Charcoal · Electric blue</small></div><span className="mt-badge live">ACTIVE</span></div></section>
       </>}
