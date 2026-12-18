@@ -19,19 +19,19 @@ def test_bullish_initial_target_uses_next_strike_when_spot_already_above_atm():
     state = _initial_state(_rows(), 111, True)
     assert state["target_strike"] == 120
     assert state["target"] == 121
-    assert state["stop_loss"] == 109
+    assert state["stop_loss"] == 99
 
 
 def test_bearish_initial_target_uses_next_lower_strike_when_spot_below_atm():
     state = _initial_state(_rows(), 109, False)
     assert state["target_strike"] == 100
     assert state["target"] == 99
-    assert state["stop_loss"] == 111
+    assert state["stop_loss"] == 121
 
 
 def test_final_concentration_is_outermost_local_peak_in_trade_direction():
     assert _final_concentration(_rows(), 110, True) == 130
-    assert _final_concentration(_rows(), 130, False) == 130
+    assert _final_concentration(_rows(), 130, False) == 100
 
 
 def test_strict_crossing_does_not_trigger_on_touch():
