@@ -560,12 +560,20 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
     return summary;
   }, { profit: 0, loss: 0, net: 0 });
 
+  // Keep capital invested in step with the exact same filtered rows shown below.
+  // Trades without a valid entry price or quantity are excluded from the sum.
+  const capitalUsedSummary = visibleTrades.reduce((total, trade) => {
+    const capital = calculateCapitalUsed(trade);
+    return capital === null ? total : total + capital;
+  }, 0);
+
 
   return <section className="trade-terminal-page">
     <div className="trade-terminal-overview panel"><div className="trade-terminal-actions"><button className="button secondary" onClick={exportVisibleTrades} disabled={!displayedTrades.length}>Export CSV ({displayedTrades.length})</button><button className="button secondary" onClick={reconcileLive} disabled={loading}>{loading ? 'Syncing…' : 'Sync Live Positions'}</button><button className="button primary" onClick={() => { setShowCreate(true); setSymbolQuery(''); setSymbolExchange('ALL'); setSymbolType('ALL'); }}>+ New Paper Trade</button></div>
     <div className="trade-terminal-metrics" style={{ gap: 8 }}>
       <div className="metric" style={{ padding: "8px 10px", minHeight: 0 }}><span style={{ fontSize: "0.75rem" }}>Filtered trades</span><strong style={{ fontSize: "1rem" }}>{fmt(visibleTrades.length)}</strong></div>
       <div className="metric" style={{ padding: "8px 10px", minHeight: 0 }}><span style={{ fontSize: "0.75rem" }}>Open in filter</span><strong style={{ fontSize: "1rem" }}>{fmt(visibleTrades.filter((trade) => !isTerminalStatus(trade.status)).length)}</strong></div>
+      <div className="metric" style={{ padding: "8px 10px", minHeight: 0 }}><span style={{ fontSize: "0.75rem" }}>Total Capital Used</span><strong style={{ fontSize: "1rem" }}>{formatCapital(capitalUsedSummary)}</strong></div>
 
       <div className="metric" style={{ padding: "8px 10px", minHeight: 0 }}><span style={{ fontSize: "0.75rem" }}>Total Profit</span><strong style={{ fontSize: "1rem" }} className="holding-pnl-positive">{formatPnl(pnlSummary.profit)}</strong></div>
       <div className="metric" style={{ padding: "8px 10px", minHeight: 0 }}><span style={{ fontSize: "0.75rem" }}>Total Loss</span><strong style={{ fontSize: "1rem" }} className="holding-pnl-negative">{formatPnl(-pnlSummary.loss)}</strong></div>
