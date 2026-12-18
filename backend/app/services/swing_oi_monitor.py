@@ -342,6 +342,11 @@ async def run_mode(mode: str) -> None:
                         logger.info("%s OI monitor has no valid option-chain snapshot for %s", mode, symbol)
                         continue
                     chain_spot, rows = snapshot
+                    # The option-chain request can take time; re-read the Kite cache
+                    # after it returns so a previously fresh quote cannot go stale in flight.
+                    quote = await asyncio.to_thread(_fresh_spot_quote, symbol)
+                    if not quote:
+                        continue
                     if not _chain_spot_matches_quote(chain_spot, quote["price"]):
                         logger.warning(
                             "%s OI monitor rejected inconsistent spot for %s: chain=%.4f kite=%.4f deviation=%.3f%%",
