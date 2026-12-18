@@ -3865,3 +3865,12 @@ select,input,textarea{
   .swing-common-card,
   .swing-config-card { padding: 10px; }
 }
+
+
+/* Trade Terminal date-period selector */
+.trade-date-period-controls{display:flex;align-items:center;gap:5px;padding:4px;border:1px solid var(--line);border-radius:10px;background:rgba(12,20,33,.55)}
+.trade-date-period-controls .trade-filter-button{min-height:32px;padding:5px 11px;white-space:nowrap}
+.trade-custom-date-range{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:8px 4px 10px;color:var(--muted);font-size:12px}
+.trade-custom-date-range label{display:flex;align-items:center;gap:7px}
+.trade-custom-date-range input{min-height:32px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel, #172233);color:var(--text, #edf3ff);color-scheme:dark}
+@media(max-width:760px){.trade-date-period-controls{width:100%;justify-content:space-between}.trade-date-period-controls .trade-filter-button{flex:1}.trade-custom-date-range{justify-content:flex-start;flex-wrap:wrap}}
