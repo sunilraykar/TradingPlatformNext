@@ -135,7 +135,20 @@ export default function MobileApp({ user, onSignOut }) {
   const marketConnected = market?.connected === true && market?.state === 'connected';
 
   async function editLevels(e) {
-    e.preventDefault(); if (!(Number(sl) > 0) || !(Number(target) > 0)) { setError('Stop-Loss and Target must be positive.'); return; }
+    e.preventDefault();
+    if (!(Number(sl) > 0) || !(Number(target) > 0)) { setError('Stop-Loss and Target must be positive.'); return; }
+    const latest = trades.find((trade) => trade.trade_id === editing?.trade_id) || editing;
+    const ltp = latest?.last_price == null || latest.last_price === '' ? NaN : Number(latest.last_price);
+    if (Number.isFinite(ltp) && ltp > 0) {
+      const isBuy = String(latest.direction || 'BUY').toUpperCase() === 'BUY';
+      const valid = isBuy ? Number(sl) < ltp && Number(target) > ltp : Number(target) < ltp && Number(sl) > ltp;
+      if (!valid) {
+        setError(isBuy
+          ? 'For a BUY trade, Stop Loss must be below LTP and Target must be above LTP.'
+          : 'For a SELL trade, Target must be below LTP and Stop Loss must be above LTP.');
+        return;
+      }
+    }
     setBusy(true); setError('');
     try {
       const r = await api('/trades/' + encodeURIComponent(editing.trade_id) + '/levels', { method: 'PATCH', body: JSON.stringify({ stop_loss: Number(sl), target: Number(target) }) });
