@@ -6,7 +6,11 @@ const CLOSED = ['CLOSED', 'CANCELLED', 'REJECTED', 'EXPIRED'];
 async function api(path, options = {}) {
   const response = await fetch(API + '/api/v1' + path, { ...options, credentials: 'include', headers: { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) } });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.detail || 'Request failed (' + response.status + ')');
+  if (!response.ok) {
+    const error = new Error(data.detail || 'Request failed (' + response.status + ')');
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 const money = (v) => v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? '—' : Number(v).toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
@@ -161,7 +165,13 @@ export default function MobileApp({ user, onSignOut }) {
       const r = await api('/trades/' + encodeURIComponent(closing.trade_id) + '/close-live', { method: 'POST' });
       setPendingExitIds((old) => new Set([...old, closing.trade_id]));
       setNotice(r.message || 'Kite exit order submitted. Waiting for broker reconciliation.'); setClosing(null); await loadTrades(false);
-    } catch (e) { setError(e.message); } finally { setBusy(false); }
+    } catch (e) {
+      if (e.status === 409 && closing?.trade_id) {
+        setPendingExitIds((old) => new Set([...old, closing.trade_id]));
+        setNotice(e.message);
+        setClosing(null);
+      } else setError(e.message);
+    } finally { setBusy(false); }
   }
   async function kiteLogin() {
     setBusy(true); setError('');
