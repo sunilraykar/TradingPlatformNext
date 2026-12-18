@@ -657,10 +657,17 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
             if len(active) >= max_open:
                 _set_execution_decision(symbol, side, "SKIPPED", f"Maximum concurrent open trades ({max_open}) has been reached.")
                 return
-            stop = _risk_price(option_ltp, settings.get("swingStopLoss", 10),
-                               settings.get("swingStopLossUnit", "PERCENTAGE"), is_target=(direction == "SELL"))
-            target = _risk_price(option_ltp, settings.get("swingTarget", 15),
-                                 settings.get("swingTargetUnit", "PERCENTAGE"), is_target=(direction == "BUY"))
+            oi_managed = instrument in {"CASH", "FUTURES"}
+            if oi_managed:
+                # Underlying spot/OI levels are managed by the dedicated mode worker.
+                # Do not compare them with the traded contract's LTP.
+                stop = None
+                target = None
+            else:
+                stop = _risk_price(option_ltp, settings.get("swingStopLoss", 10),
+                                   settings.get("swingStopLossUnit", "PERCENTAGE"), is_target=(direction == "SELL"))
+                target = _risk_price(option_ltp, settings.get("swingTarget", 15),
+                                     settings.get("swingTargetUnit", "PERCENTAGE"), is_target=(direction == "BUY"))
             expiry_key = today.strftime("%Y%m%d")
             idempotency = f"swing:{expiry_key}:{symbol}:{side}:{token}"
             signal_snapshot = {
@@ -689,6 +696,7 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
                     "direction": direction, "quantity": quantity,
                     "product": product, "order_type": order_type,
                     "entry_price": option_ltp, "target": target, "stop_loss": stop,
+                    "risk_management_mode": "OI_SPOT" if oi_managed else "CONTRACT_LTP",
                     "trailing_strategy": strategy, "entry_signal_snapshot": signal_snapshot,
                     "target_stop_loss_settings": {
                         "trailingDistance": settings.get("swingTrailingDistance", 10),
