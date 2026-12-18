@@ -378,12 +378,16 @@ def close_live_trade(trade_id: str) -> dict[str, Any]:
     if not trade or trade.get("execution_mode") != "LIVE" or str(trade.get("status", "OPEN")).upper() in {"CLOSED","CANCELLED","REJECTED","EXPIRED"}:
         raise HTTPException(status_code=404, detail="Active LIVE position not found")
 
+    try:
+        provider = get_kite_provider()
+    except (ValueError, KiteProviderError) as exc:
+        raise HTTPException(status_code=503, detail="Kite session is not available; no exit order was submitted.") from exc
+
     # The unique trade_id claim is durable across refreshes, retries, and backend
     # workers. Never release an ambiguous attempt: Kite may have accepted it even
     # if the network failed before the response reached this application.
     _claim_live_exit(trade_id)
     try:
-        provider = get_kite_provider()
         tx = "SELL" if str(trade.get("direction", "BUY")).upper() == "BUY" else "BUY"
         order_id = provider.place_order(
             exchange=str(trade.get("exchange") or "NFO"),
@@ -399,10 +403,6 @@ def close_live_trade(trade_id: str) -> dict[str, Any]:
         # Release the claim to permit a deliberate user-initiated retry.
         _release_rejected_live_exit(trade_id)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except ValueError as exc:
-        # Local configuration/session validation failed before broker submission.
-        _release_rejected_live_exit(trade_id)
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except KiteProviderError as exc:
         _save_live_exit_result(trade_id, "UNKNOWN", error=str(exc))
         raise HTTPException(
