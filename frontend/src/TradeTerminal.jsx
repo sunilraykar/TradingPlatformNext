@@ -390,8 +390,10 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
   const shiftTradingDate = (direction) => {
     const next = new Date(`${selectedTradingDate}T00:00:00Z`);
     if (datePeriod === 'WEEK') next.setUTCDate(next.getUTCDate() + direction * 7);
-    else if (datePeriod === 'MONTH') next.setUTCMonth(next.getUTCMonth() + direction);
-    else next.setUTCDate(next.getUTCDate() + direction);
+    else if (datePeriod === 'MONTH') {
+      next.setUTCDate(1);
+      next.setUTCMonth(next.getUTCMonth() + direction);
+    } else next.setUTCDate(next.getUTCDate() + direction);
     const nextKey = formatDateKey(next);
     if (nextKey <= todayKey) {
       setSelectedTradingDate(nextKey);
