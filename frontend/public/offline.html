@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>Offline · TradingPlatformNext</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, system-ui, sans-serif; background: #0b1220; color: #e7edf7; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; box-sizing: border-box; }
+    main { width: min(100%, 420px); text-align: center; }
+    .mark { width: 64px; height: 64px; margin: 0 auto 24px; }
+    h1 { font-size: 1.5rem; margin: 0 0 12px; }
+    p { color: #9ba9bd; line-height: 1.6; }
+    button { margin-top: 16px; border: 0; border-radius: 10px; padding: 13px 22px; background: #2563eb; color: white; font-weight: 700; }
+    .note { font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <img class="mark" src="/icons/app-icon.svg" alt="" />
+    <h1>You’re offline</h1>
+    <p>TradingPlatformNext needs an internet connection to load your account and live trading information.</p>
+    <p class="note">No account or trading data is stored for offline use. Reconnect and try again.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </main>
+</body>
+</html>
