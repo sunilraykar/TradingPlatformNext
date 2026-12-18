@@ -200,7 +200,7 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
   const [sourceFilter, setSourceFilter] = useState('ALL');
   const [pnlFilter, setPnlFilter] = useState('ALL');
   const [selectedTradingDate, setSelectedTradingDate] = useState(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()));
-  const [showAllOpen, setShowAllOpen] = useState(false);
+  const [showAllOpen, setShowAllOpen] = useState(true);
   const [showAllClosed, setShowAllClosed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
