@@ -1,4 +1,6 @@
 from app.services.swing_oi_monitor import (
+    _chain_spot_matches_quote,
+    _close_for_oi_stop_if_breached,
     _final_concentration,
     _initial_state,
     _strictly_crossed,
@@ -46,3 +48,53 @@ def test_crossing_requires_previous_spot_on_or_before_checkpoint():
     assert not _strictly_crossed(True, 111, 112, 110)
     assert _strictly_crossed(False, 111, 109, 110)
     assert not _strictly_crossed(False, 109, 108, 110)
+
+
+
+def test_initial_state_rejects_bullish_stop_on_wrong_side_of_spot():
+    rows = _rows()
+    rows[0]["putReversal"] = 112
+    assert _initial_state(rows, 111, True) is None
+
+
+def test_initial_state_rejects_bearish_stop_on_wrong_side_of_spot():
+    rows = _rows()
+    rows[2]["calReversal"] = 108
+    assert _initial_state(rows, 109, False) is None
+
+
+def test_chain_spot_must_match_recent_kite_spot_within_tolerance():
+    assert _chain_spot_matches_quote(100.5, 100)
+    assert not _chain_spot_matches_quote(101, 100)
+    assert not _chain_spot_matches_quote(0, 100)
+
+
+def test_oi_stop_exit_uses_traded_instrument_ltp(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        "app.services.swing_oi_monitor.trade_terminal.get_trade",
+        lambda trade_id: {"trade_id": trade_id, "last_price": 95.5},
+    )
+    monkeypatch.setattr(
+        "app.services.swing_oi_monitor.trade_terminal.update_trade",
+        lambda trade_id, updates, event_type: calls.append((trade_id, updates, event_type)),
+    )
+    trade = {"trade_id": "test-buy", "direction": "BUY"}
+    assert _close_for_oi_stop_if_breached(trade, 89, 90)
+    assert calls[0][1]["exit_price"] == 95.5
+    assert calls[0][1]["exit_method"] == "OI_SPOT_STOP_LOSS"
+
+
+def test_oi_stop_exit_does_not_close_without_contract_ltp(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        "app.services.swing_oi_monitor.trade_terminal.get_trade",
+        lambda trade_id: {"trade_id": trade_id, "last_price": None},
+    )
+    monkeypatch.setattr(
+        "app.services.swing_oi_monitor.trade_terminal.update_trade",
+        lambda *args, **kwargs: calls.append(args),
+    )
+    trade = {"trade_id": "test-buy", "direction": "BUY"}
+    assert not _close_for_oi_stop_if_breached(trade, 89, 90)
+    assert calls == []
