@@ -414,7 +414,7 @@ def close_live_trade(trade_id: str) -> dict[str, Any]:
     _save_live_exit_result(trade_id, "SUBMITTED", order_id=str(order_id))
     try:
         reconciliation = reconcile_live_terminal_positions()["reconciliation"]
-    except Exception:
+    except Exception:  # noqa: BLE001
         logger.exception("LIVE exit %s submitted for trade %s; reconciliation is pending", order_id, trade_id)
         reconciliation = {"status": "pending", "message": "Broker exit submitted; reconciliation will update the trade state."}
     return {
