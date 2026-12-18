@@ -18,8 +18,8 @@ const strikes = [
 test('M&M initial levels: spot above ATM means bullish progression checkpoint is next strike', () => {
   const result = calculateInitialTargetSL(strikes, 3462);
   assert.equal(result.atmStrike, 3450);
-  assert.equal(result.bullish.targetStrike, 3450);
-  assert.equal(result.bullish.target, 3489.6);
+  assert.equal(result.bullish.targetStrike, 3500);
+  assert.equal(result.bullish.target, 3538.85);
   assert.equal(result.bullish.stopLossStrike, 3400);
   assert.equal(result.bullish.stopLoss, 3394.21);
   assert.equal(result.bearish.targetStrike, 3450);
@@ -53,9 +53,12 @@ test('bearish progression evaluates exactly the next lower listed strike', () =>
 });
 
 test('unavailable reversal retains existing target and does not skip the strike', () => {
-  const result = evaluateNextProgression(strikes, 'BEARISH', 3500, 3439.8);
+  const withGap = strikes.map((row) => row.strike === 3400
+    ? { ...row, putReversal: 'NA' }
+    : row);
+  const result = evaluateNextProgression(withGap, 'BEARISH', 3450, 3439.8);
   assert.deepEqual(result, {
-    advanced: false, reason: 'REVERSAL_UNAVAILABLE', targetStrike: 3450, target: 3439.8,
+    advanced: false, reason: 'REVERSAL_UNAVAILABLE', targetStrike: 3400, target: 3439.8,
   });
 });
 
