@@ -41,7 +41,6 @@ def ensure_live_exit_schema() -> None:
 
 def _claim_live_exit(trade_id: str) -> None:
     """Atomically claim the only permitted LIVE exit submission for a trade."""
-    ensure_live_exit_schema()
     with get_engine().begin() as connection:
         result = connection.execute(text("""
             INSERT IGNORE INTO trade_live_exit_requests (trade_id, status)
