@@ -86,6 +86,15 @@ def _save_live_exit_result(
         })
 
 
+def _release_rejected_live_exit(trade_id: str) -> None:
+    """Allow a deliberate retry only when Kite definitively rejected the order."""
+    with get_engine().begin() as connection:
+        connection.execute(text("""
+            DELETE FROM trade_live_exit_requests
+            WHERE trade_id = :trade_id AND status = 'SUBMITTING'
+        """), {"trade_id": trade_id})
+
+
 class TradeCreate(BaseModel):
     idempotency_key: str | None = Field(default=None, min_length=1, max_length=100)
     execution_mode: Literal["PAPER", "LIVE"] = "PAPER"
@@ -386,8 +395,14 @@ def close_live_trade(trade_id: str) -> dict[str, Any]:
             validity="DAY",
         )
     except KiteOrderRejectedError as exc:
-        _save_live_exit_result(trade_id, "REJECTED", error=str(exc))
+        # Kite explicitly rejected the request, so no broker order was created.
+        # Release the claim to permit a deliberate user-initiated retry.
+        _release_rejected_live_exit(trade_id)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except ValueError as exc:
+        # Local configuration/session validation failed before broker submission.
+        _release_rejected_live_exit(trade_id)
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except KiteProviderError as exc:
         _save_live_exit_result(trade_id, "UNKNOWN", error=str(exc))
         raise HTTPException(
