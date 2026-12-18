@@ -139,6 +139,24 @@ def _exchange_and_save(request_token: str) -> str:
     except (RuntimeError, ValueError, OSError):
         # Authentication remains valid even if the WebSocket cannot connect yet.
         logging.getLogger(__name__).exception("Kite session saved but WebSocket startup failed")
+
+    # The backend may have started before the user authenticated with Kite.
+    # In that case, startup could not resolve/subscribe every persisted open
+    # trade. Retry now that the authenticated session is available.
+    from app.services import trade_terminal
+
+    try:
+        subscription_result = trade_terminal.subscribe_open_trades()
+        logging.getLogger(__name__).info(
+            "Restored open-trade Kite subscriptions after login: %s",
+            subscription_result,
+        )
+    except Exception:
+        # Keep the successful OAuth session even if trade subscription recovery
+        # encounters a transient database or market-data error.
+        logging.getLogger(__name__).exception(
+            "Kite login succeeded but open-trade subscriptions could not be restored"
+        )
     return session.user_id
 
 
