@@ -24,3 +24,5 @@
 .mt-kite-connect{padding-top:44px;text-align:center}.mt-kite-logo{font-size:34px;font-weight:750;letter-spacing:-1px;margin:30px auto 20px;color:#f2f7ff}.mt-kite-connect h1{font-size:21px;margin:0 0 10px}.mt-kite-connect>p{color:var(--m-muted);font-size:13px;line-height:1.6;margin:0 auto 24px;max-width:330px}.mt-kite-connect .mt-primary{margin-top:6px}.mt-kite-connect .mt-note{margin-top:20px;text-align:left}.mt-connection-status{display:flex;justify-content:center;align-items:center;gap:8px;color:var(--m-muted);font-size:11px;margin-top:22px}
 
 .mt-exit-pending{font-size:10px;color:#77cfff;padding:5px 2px}
+
+.mt-quote-state{display:block;margin-top:7px;color:var(--m-muted);font-size:10px;letter-spacing:.1px}
