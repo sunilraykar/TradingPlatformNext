@@ -8,7 +8,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -16,11 +16,14 @@ from sqlalchemy import text
 
 from app.db.session import get_engine
 from app.providers.apiplatform.registry import get_apiplatform_client
-from app.services import trade_terminal
+from app.services import live_market_data, trade_terminal
+from app.services.live_quotes import live_quotes
 
 logger = logging.getLogger(__name__)
 IST = ZoneInfo("Asia/Kolkata")
 POLL_SECONDS = 5
+MAX_SPOT_QUOTE_AGE_SECONDS = 30
+MAX_CHAIN_SPOT_DEVIATION_PERCENT = 0.75
 TERMINAL = {"CLOSED", "CANCELLED", "REJECTED", "EXPIRED"}
 
 
@@ -50,6 +53,58 @@ def _resolve_option_metadata(symbol: str) -> tuple[str, int] | None:
         return None
     expiry = row["expiry"].strftime("%Y-%m-%d") if hasattr(row["expiry"], "strftime") else str(row["expiry"])
     return expiry, max(1, int(row["lot_size"] or 1))
+
+
+def _resolve_spot_instrument_token(symbol: str) -> int | None:
+    exchange = "BSE" if symbol in {"SENSEX", "BANKEX"} else "NSE"
+    with get_engine().connect() as connection:
+        row = connection.execute(text("""
+            SELECT instrument_token
+            FROM instruments
+            WHERE source = 'KITE' AND is_active = TRUE
+              AND exchange = :exchange AND tradingsymbol = :symbol
+              AND instrument_type = 'EQ'
+            ORDER BY instrument_version DESC LIMIT 1
+        """), {"exchange": exchange, "symbol": symbol}).first()
+    return int(row[0]) if row and row[0] else None
+
+
+def _fresh_spot_quote(symbol: str, now: datetime | None = None) -> dict[str, Any] | None:
+    """Return a recent Kite quote for the underlying spot instrument, never a futures contract."""
+    token = _resolve_spot_instrument_token(symbol)
+    if token is None:
+        logger.warning("OI monitor cannot resolve underlying spot instrument: %s", symbol)
+        return None
+    quote = live_quotes.get(token)
+    if quote is None:
+        live_market_data.subscribe([token], mode="quote")
+        quote = live_quotes.get(token)
+    if quote is None:
+        return None
+    price = _num(quote.get("last_price", quote.get("lastPrice")))
+    received_at = quote.get("received_at")
+    if price is None or price <= 0 or not received_at:
+        return None
+    try:
+        received = datetime.fromisoformat(str(received_at).replace("Z", "+00:00"))
+        if received.tzinfo is None:
+            received = received.replace(tzinfo=UTC)
+        current = now or datetime.now(UTC)
+        if current.tzinfo is None:
+            current = current.replace(tzinfo=UTC)
+        age = (current - received).total_seconds()
+    except (TypeError, ValueError):
+        return None
+    if age < -5 or age > MAX_SPOT_QUOTE_AGE_SECONDS:
+        logger.info("OI monitor waiting for fresh underlying quote: %s age_seconds=%.1f", symbol, age)
+        return None
+    return {"price": price, "received_at": received.isoformat(), "age_seconds": age, "instrument_token": token}
+
+
+def _chain_spot_matches_quote(chain_spot: float, quote_spot: float) -> bool:
+    if chain_spot <= 0 or quote_spot <= 0:
+        return False
+    return abs(chain_spot - quote_spot) / quote_spot * 100 <= MAX_CHAIN_SPOT_DEVIATION_PERCENT
 
 
 def _chain_snapshot(symbol: str) -> tuple[float, list[dict[str, Any]]] | None:
@@ -94,6 +149,11 @@ def _initial_state(rows: list[dict[str, Any]], spot: float, bullish: bool) -> di
         target = _reversal(target_row, "putReversal")
         stop = _reversal(stop_row, "calReversal")
     if target is None or stop is None:
+        return None
+    # OI reversal levels are underlying spot levels and must be on the correct side.
+    if bullish and not (target > spot and stop < spot):
+        return None
+    if not bullish and not (target < spot and stop > spot):
         return None
     return {
         "version": 1,
@@ -151,6 +211,28 @@ def _improves_stop(bullish: bool, proposed: float, existing: float | None) -> bo
     return existing is None or (proposed > existing if bullish else proposed < existing)
 
 
+def _close_for_oi_stop_if_breached(
+    trade: dict[str, Any], spot: float, stop: float | None
+) -> bool:
+    bullish = str(trade.get("direction") or "").upper() == "BUY"
+    breached = stop is not None and (spot <= stop if bullish else spot >= stop)
+    if not breached:
+        return False
+    latest = trade_terminal.get_trade(trade["trade_id"]) or trade
+    exit_price = _num(latest.get("last_price"))
+    if exit_price is None or exit_price <= 0:
+        logger.warning("OI stop breached but traded-instrument LTP unavailable; retaining trade %s", trade.get("trade_id"))
+        return False
+    trade_terminal.update_trade(trade["trade_id"], {
+        "status": "CLOSED", "exit_price": exit_price, "average_exit_price": exit_price,
+        "exit_method": "OI_SPOT_STOP_LOSS",
+        "exit_reason": f"Underlying spot breached OI stop level {stop:.4f}",
+        "auto_exit": True, "auto_exit_at": datetime.now(IST).isoformat(),
+        "auto_exit_reason": "OI_SPOT_STOP_LOSS_BREACHED",
+    }, event_type="SWING_OI_STOP_EXIT")
+    return True
+
+
 def _process_trade(trade: dict[str, Any], spot: float, rows: list[dict[str, Any]]) -> None:
     bullish = str(trade.get("direction") or "").upper() == "BUY"
     state = trade.get("oi_target_state")
@@ -165,6 +247,7 @@ def _process_trade(trade: dict[str, Any], spot: float, rows: list[dict[str, Any]
             "stop_loss": state["stop_loss"],
             "oi_target_state": state,
         }, event_type="SWING_OI_INITIALIZED")
+        _close_for_oi_stop_if_breached(trade, spot, state["stop_loss"])
         return
 
     previous = _num(state.get("last_processed_spot"))
@@ -230,25 +313,8 @@ def _process_trade(trade: dict[str, Any], spot: float, rows: list[dict[str, Any]
         updates.update({"oi_target_state": new_state, "target": target, "stop_loss": stop})
         trade_terminal.update_trade(trade["trade_id"], updates, event_type="SWING_OI_PROGRESS")
 
-    # OI stop is an underlying spot level; exit simulation uses the traded
-    # instrument's own current LTP (cash or selected futures contract).
-    breached = stop is not None and (spot <= stop if bullish else spot >= stop)
-    if breached:
-        latest = trade_terminal.get_trade(trade["trade_id"]) or trade
-        exit_price = _num(latest.get("last_price"))
-        if exit_price is None or exit_price <= 0:
-            logger.warning("OI stop breached but contract LTP unavailable; retaining trade %s", trade["trade_id"])
-            return
-        trade_terminal.update_trade(trade["trade_id"], {
-            "status": "CLOSED",
-            "exit_price": exit_price,
-            "average_exit_price": exit_price,
-            "exit_method": "OI_SPOT_STOP_LOSS",
-            "exit_reason": f"Underlying spot breached OI stop level {stop:.4f}",
-            "auto_exit": True,
-            "auto_exit_at": datetime.now(IST).isoformat(),
-            "auto_exit_reason": "OI_SPOT_STOP_LOSS_BREACHED",
-        }, event_type="SWING_OI_STOP_EXIT")
+    # Trigger uses underlying spot; simulated exit uses the traded instrument LTP.
+    _close_for_oi_stop_if_breached(trade, spot, stop)
 
 
 async def run_mode(mode: str) -> None:
@@ -268,10 +334,26 @@ async def run_mode(mode: str) -> None:
                 if not symbol:
                     continue
                 try:
+                    quote = await asyncio.to_thread(_fresh_spot_quote, symbol)
+                    if not quote:
+                        continue
                     snapshot = await asyncio.to_thread(_chain_snapshot, symbol)
-                    if snapshot:
-                        spot, rows = snapshot
-                        await asyncio.to_thread(_process_trade, trade, spot, rows)
+                    if not snapshot:
+                        logger.info("%s OI monitor has no valid option-chain snapshot for %s", mode, symbol)
+                        continue
+                    chain_spot, rows = snapshot
+                    if not _chain_spot_matches_quote(chain_spot, quote["price"]):
+                        logger.warning(
+                            "%s OI monitor rejected inconsistent spot for %s: chain=%.4f kite=%.4f deviation=%.3f%%",
+                            mode, symbol, chain_spot, quote["price"],
+                            abs(chain_spot - quote["price"]) / quote["price"] * 100,
+                        )
+                        continue
+                    logger.debug(
+                        "%s OI monitor processing %s: spot=%.4f quote_age=%.1fs rows=%d",
+                        mode, symbol, chain_spot, quote["age_seconds"], len(rows),
+                    )
+                    await asyncio.to_thread(_process_trade, trade, chain_spot, rows)
                 except Exception:
                     logger.exception("%s OI monitor failed for trade %s", mode, trade.get("trade_id"))
         except Exception:
