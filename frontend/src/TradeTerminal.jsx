@@ -210,7 +210,7 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
   const [editTarget, setEditTarget] = useState('');
   const [editSaving, setEditSaving] = useState(false);
   const [detailsTrade, setDetailsTrade] = useState(null);
-  const [sortConfig, setSortConfig] = useState({ key: 'underlying', direction: 'asc' });
+  const [sortConfig, setSortConfig] = useState({ key: 'display_pnl', direction: 'desc' });
   const [columnPreset, setColumnPreset] = useState('Basic');
   const [durationNow, setDurationNow] = useState(() => Date.now());
   const [closeOrderType, setCloseOrderType] = useState('MARKET');
