@@ -394,7 +394,12 @@ def create_trade(payload: dict[str, Any]) -> dict[str, Any]:
         }
         try:
             entry_value = float(payload.get("entry_price") or 0)
-            if entry_value > 0:
+            if str(payload.get("risk_management_mode") or "").upper() == "OI_SPOT":
+                # OI target/SL are underlying spot levels and are initialized by
+                # the mode-specific monitor. Keep generic contract risk fields empty.
+                payload["target"] = None
+                payload["stop_loss"] = None
+            elif entry_value > 0:
                 target_value = float(payload.get("target") or 0)
                 target_amount = float(config.get("defaultTargetPercent", 10))
                 target_unit = str(config.get("defaultTargetType") or "PERCENTAGE").upper()
@@ -577,6 +582,10 @@ def _manage_paper_trade_risk(trade: dict[str, Any], price: float, timestamp: str
     """Apply the trade's entry-time target/stop strategy to a fresh PAPER quote."""
     execution_mode = str(trade.get("execution_mode") or "PAPER").upper()
     if execution_mode not in {"PAPER", "LIVE"}:
+        return
+    # CASH/FUTURES Swing trades are managed against underlying spot by their
+    # dedicated OI workers. Never apply contract-LTP target/SL logic to them.
+    if str(trade.get("risk_management_mode") or "").upper() == "OI_SPOT":
         return
     try:
         entry = float(trade.get("average_entry_price") or trade.get("entry_price") or 0)
