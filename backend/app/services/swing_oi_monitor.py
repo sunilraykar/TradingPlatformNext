@@ -86,7 +86,7 @@ def _fresh_spot_quote(symbol: str, now: datetime | None = None) -> dict[str, Any
     if price is None or price <= 0 or not received_at:
         return None
     try:
-        received = datetime.fromisoformat(str(received_at).replace("Z", "+00:00"))
+        received = datetime.fromisoformat(str(received_at))
         if received.tzinfo is None:
             received = received.replace(tzinfo=UTC)
         current = now or datetime.now(UTC)
