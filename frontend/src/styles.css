@@ -959,10 +959,12 @@
 .trade-terminal-overview .trade-terminal-metrics{
   order:1;
   display:grid;
-  flex:1 1 0;
-  grid-template-columns:repeat(5,minmax(0,1fr));
+  /* Six cards at 12% each: approximately 40% narrower than the previous
+     five-column layout while keeping the complete summary on one row. */
+  flex:0 0 72%;
+  grid-template-columns:repeat(6,minmax(0,1fr));
   gap:8px;
-  width:auto;
+  width:72%;
   min-width:0;
   margin:0;
 }
