@@ -959,24 +959,23 @@
 .trade-terminal-overview .trade-terminal-metrics{
   order:1;
   display:grid;
-  /* Six cards at 12% each: approximately 40% narrower than the previous
-     five-column layout while keeping the complete summary on one row. */
-  flex:0 0 72%;
+  /* Reduce the six-card summary by a further 30% while keeping it on one row. */
+  flex:0 0 50.4%;
   grid-template-columns:repeat(6,minmax(0,1fr));
-  gap:8px;
-  width:72%;
+  gap:5.6px;
+  width:50.4%;
   min-width:0;
   margin:0;
 }
 .trade-terminal-overview .trade-terminal-metrics .metric{
   min-width:0;
-  padding:6.4px 8px;
+  padding:4.5px 5.6px;
 }
 .trade-terminal-overview .trade-terminal-metrics .metric span{
-  margin-bottom:6px;
-  font-size:10px;
+  margin-bottom:4.2px;
+  font-size:7px;
 }
-.trade-terminal-overview .trade-terminal-metrics .metric strong{font-size:15px}
+.trade-terminal-overview .trade-terminal-metrics .metric strong{font-size:10.5px}
 @media(max-width:1250px){
   .trade-terminal-overview{flex-wrap:wrap}
   .trade-terminal-overview .trade-terminal-actions{order:1;width:100%;justify-content:flex-end}
