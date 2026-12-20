@@ -52,3 +52,64 @@
   text-decoration: none;
   opacity: 0.65;
 }
+
+/* Market Intelligence Blast — align toolbar, table and status colours with shared tokens. */
+.blast-panel {
+  border: 1px solid var(--ui-border, #334155);
+  border-radius: 10px;
+  background: var(--ui-surface, #172338);
+  color: var(--ui-text-strong, #f1f5fc);
+  box-shadow: var(--ui-shadow, 0 1px 3px rgba(0,0,0,.24));
+  overflow: hidden;
+}
+.blast-toolbar {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--ui-border, #334155);
+  background: var(--ui-surface-raised, #1d2a3d);
+}
+.blast-title > span { color: var(--ui-muted, #94a3b8); letter-spacing: .04em; }
+.blast-title h2 { color: var(--ui-text-strong, #f1f5fc); font-size: 18px; }
+.blast-actions input {
+  min-height: 38px;
+  border: 1px solid var(--ui-border, #334155);
+  border-radius: 7px;
+  background: var(--ui-surface-inset, #111c2d);
+  color: var(--ui-text-strong, #f1f5fc);
+  font-size: 13px;
+}
+.blast-refresh {
+  min-height: 38px;
+  padding: 7px 14px;
+  border: 1px solid var(--ui-border, #334155);
+  border-radius: 7px;
+  background: var(--ui-surface, #172338);
+  color: var(--ui-text-strong, #f1f5fc);
+  font-size: 13px;
+}
+.blast-refresh:hover { border-color: var(--ui-accent, #60a5fa); background: var(--ui-hover, #24344a); }
+.blast-table { font-size: 13px; }
+.blast-table th {
+  padding: 10px;
+  border-bottom: 1px solid var(--ui-border, #334155);
+  background: var(--ui-table-head, #1d2a3d);
+  color: var(--ui-text-strong, #f1f5fc);
+  font-size: 12px;
+}
+.blast-table th.blast-bullish-heading { background: var(--ui-positive-soft, #16382a); color: var(--ui-positive, #4ade80); }
+.blast-table th.blast-bearish-heading { background: var(--ui-negative-soft, #47262c); color: var(--ui-negative, #f87171); }
+.blast-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--ui-border, #334155);
+  color: var(--ui-text, #b8c5d6);
+  font-size: 13px;
+}
+.blast-table tbody tr:nth-child(odd),
+.blast-table tbody tr:nth-child(even) { background: var(--ui-table-row, #172338); }
+.blast-table tbody tr:nth-child(even) { background: var(--ui-table-row-alt, #1a273b); }
+.blast-table tbody tr:hover { background: var(--ui-hover, #24344a); }
+.blast-table .blast-symbol { color: var(--ui-accent, #60a5fa); }
+.blast-fetch-meta { color: var(--ui-muted, #94a3b8); font-size: 12px; }
+@media (max-width: 760px) {
+  .blast-toolbar { padding: 12px; }
+  .blast-actions input { max-width: 100%; width: min(100%, 280px); }
+}
