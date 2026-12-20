@@ -3164,3 +3164,21 @@
   color: #f1f5fc !important;
 }
 
+/* Ensure 75%-plus metrics remain readable when positive/negative cell rules also match. */
+/* The threshold emphasis is a text treatment, not a low-contrast inherited colour. */
+.ltp-option-chain .ltp-option-table tbody td.positive .ltp-metric-emphasis,
+.ltp-option-chain .ltp-option-table tbody td.negative .ltp-metric-emphasis,
+.ltp-option-chain .ltp-option-table tbody td .ltp-metric-emphasis {
+  color: #67e8f9 !important;
+  font-weight: 900 !important;
+  text-decoration: underline !important;
+  text-decoration-color: #22d3ee !important;
+  text-decoration-thickness: 2px !important;
+  text-underline-offset: 2px !important;
+}
+/* Ranked cells keep their readable dark foreground on the restored light heatmap fills. */
+.ltp-option-chain .ltp-option-table tbody td[class*="ltp-rank-"] .ltp-metric-emphasis {
+  color: inherit !important;
+  text-decoration-color: currentColor !important;
+}
+
