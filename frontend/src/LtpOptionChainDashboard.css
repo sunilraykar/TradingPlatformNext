@@ -3426,8 +3426,11 @@
 }
 
 /* Option-chain secondary percentage figures: visually subordinate to primary values. */
+.ltp-option-chain .ltp-option-table tbody td:not(.ltp-strike-cell) > strong {
+  font-size: 16px !important;
+}
 .ltp-option-chain .ltp-option-table tbody td:not(.ltp-strike-cell) > small {
-  font-size: 12px !important;
+  font-size: 13px !important;
   line-height: 1.05 !important;
   font-weight: 500 !important;
 }
