@@ -1147,3 +1147,132 @@ textarea {
   line-height: 1.4;
 }
 
+
+
+/* Surface and semantic treatment for module-specific panels and controls. */
+:root[data-theme] .trade-terminal-filters,
+:root[data-theme] .trade-create-modal,
+:root[data-theme] .swing-common-card,
+:root[data-theme] .swing-risk-section,
+:root[data-theme] .all-indices-card,
+:root[data-theme] .price-vwap-workspace {
+  background: var(--ui-surface);
+  border-color: var(--ui-border);
+  color: var(--ui-text);
+}
+
+:root[data-theme] .trade-instrument-picker,
+:root[data-theme] .settings-toggle,
+:root[data-theme] .provider-config-list > div,
+:root[data-theme] .settings-record-list > div,
+:root[data-theme] .kite-dashboard-activity > div,
+:root[data-theme] .kite-segment-primary > div,
+:root[data-theme] .trade-detail-item {
+  background: var(--ui-surface-inset);
+  border-color: var(--ui-border);
+  color: var(--ui-text);
+}
+
+:root[data-theme] .trade-create-modal .settings-actions {
+  background: var(--ui-surface);
+  border-color: var(--ui-border);
+}
+
+:root[data-theme] .trade-mode-pill.paper,
+:root[data-theme] .kite-enabled {
+  background: var(--ui-positive-soft);
+  color: var(--ui-positive);
+}
+
+:root[data-theme] .trade-mode-pill.live,
+:root[data-theme] .kite-disabled {
+  background: var(--ui-negative-soft);
+  color: var(--ui-negative);
+}
+
+:root[data-theme] .trade-paper-label,
+:root[data-theme] .trade-progress-label.favorable,
+:root[data-theme] .trade-symbol-link.trade-instrument-buy,
+:root[data-theme] .trade-terminal-table td.holding-pnl-positive {
+  color: var(--ui-positive);
+}
+
+:root[data-theme] .trade-progress-label.adverse,
+:root[data-theme] .trade-symbol-link.trade-instrument-sell,
+:root[data-theme] .trade-terminal-table td.holding-pnl-negative {
+  color: var(--ui-negative);
+}
+
+:root[data-theme] .trade-persistence-warning {
+  background: var(--ui-warning-soft);
+  border-color: var(--ui-warning);
+  color: var(--ui-text-strong);
+}
+
+:root[data-theme] .trade-progress-entry {
+  background: var(--ui-text-strong);
+}
+
+:root[data-theme] .trade-progress-current {
+  border-color: var(--ui-text-strong);
+}
+
+:root[data-theme] .trade-progress-current.favorable,
+:root[data-theme] .trade-progress-fill.favorable {
+  background: var(--ui-positive);
+}
+
+:root[data-theme] .trade-progress-current.adverse,
+:root[data-theme] .trade-progress-fill.adverse {
+  background: var(--ui-negative);
+}
+
+:root[data-theme] .settings-success {
+  background: var(--ui-positive-soft);
+  border-color: var(--ui-positive);
+  color: var(--ui-positive);
+}
+
+:root[data-theme] .kite-dashboard-section-heading h3,
+:root[data-theme] .kite-margin-details summary {
+  color: var(--ui-accent);
+}
+
+:root[data-theme] .kite-dashboard-section-heading p,
+:root[data-theme] .kite-segment-primary span,
+:root[data-theme] .kite-segment-secondary span,
+:root[data-theme] .kite-margin-columns h4,
+:root[data-theme] .kite-margin-row span,
+:root[data-theme] .kite-margin-empty {
+  color: var(--ui-muted);
+}
+
+:root[data-theme] .kite-margin-details,
+:root[data-theme] .kite-margin-row {
+  border-color: var(--ui-border);
+}
+
+:root[data-theme] .portfolio-order-modal,
+:root[data-theme] .portfolio-order-modal-header,
+:root[data-theme] .portfolio-order-form {
+  background: var(--ui-surface);
+  border-color: var(--ui-border);
+  color: var(--ui-text);
+}
+
+:root[data-theme] .portfolio-order-field,
+:root[data-theme] .portfolio-market-summary {
+  color: var(--ui-text);
+}
+
+:root[data-theme] .portfolio-order-choice,
+:root[data-theme] .portfolio-choice {
+  font-family: var(--font-ui);
+}
+
+:root[data-theme] .price-vwap-tooltip,
+:root[data-theme] .price-vwap-summary,
+:root[data-theme] .price-vwap-top-metrics {
+  color: var(--ui-text);
+}
+
