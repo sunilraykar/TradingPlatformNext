@@ -1080,3 +1080,70 @@ textarea {
   text-transform: none;
   letter-spacing: 0;
 }
+
+
+/* Minimum readable scale for dense trading widgets and progress annotations. */
+:root[data-theme] .trade-progress-levels {
+  min-height: 42px;
+  height: 42px;
+  font-size: 12px;
+}
+
+:root[data-theme] .trade-progress-level,
+:root[data-theme] .trade-progress-level b,
+:root[data-theme] .trade-progress-level strong,
+:root[data-theme] .trade-progress-label,
+:root[data-theme] .trade-progress-unavailable,
+:root[data-theme] .trade-quote-state,
+:root[data-theme] .trade-detail-item span,
+:root[data-theme] .trade-details-notes > span {
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+:root[data-theme] .trade-progress-level b,
+:root[data-theme] .trade-progress-level strong {
+  font-weight: 600;
+}
+
+:root[data-theme] .autotrender-latest-price span,
+:root[data-theme] .kite-dashboard-section-heading p,
+:root[data-theme] .kite-enabled,
+:root[data-theme] .kite-disabled,
+:root[data-theme] .kite-segment-primary span,
+:root[data-theme] .kite-segment-secondary span,
+:root[data-theme] .kite-margin-details summary,
+:root[data-theme] .kite-margin-columns h4,
+:root[data-theme] .kite-margin-row,
+:root[data-theme] .kite-margin-empty,
+:root[data-theme] .holdings-concentration summary,
+:root[data-theme] .holdings-concentration-row,
+:root[data-theme] .holdings-summary-item > span,
+:root[data-theme] .holdings-history-header span,
+:root[data-theme] .holdings-history-periods button,
+:root[data-theme] .holdings-history-kpis span,
+:root[data-theme] .holdings-history-kpis small,
+:root[data-theme] .holdings-history-axis,
+:root[data-theme] .portfolio-market-summary span,
+:root[data-theme] .portfolio-order-form label,
+:root[data-theme] .portfolio-order-field,
+:root[data-theme] .portfolio-order-help,
+:root[data-theme] .historical-filters label,
+:root[data-theme] .autotrend-refresh-meta,
+:root[data-theme] .all-indices-heading > span,
+:root[data-theme] .all-indices-card-heading > div span,
+:root[data-theme] .all-indices-card .price-vwap-times,
+:root[data-theme] .all-indices-card .price-vwap-legend,
+:root[data-theme] .autotrend-active-trades-footer,
+:root[data-theme] .settings-control small,
+:root[data-theme] .settings-toggle small,
+:root[data-theme] .provider-config-list span,
+:root[data-theme] .settings-record-list small,
+:root[data-theme] .selected-contract-symbol span,
+:root[data-theme] .selected-contract-stat span,
+:root[data-theme] .selected-contract-footnote,
+:root[data-theme] .selected-contract-calendar-note {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
