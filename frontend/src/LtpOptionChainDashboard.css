@@ -3233,3 +3233,22 @@
 :root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOi-second { background-color:#dce9ff !important; }
 :root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOiChg-first { background-color:#b9e6a2 !important; }
 :root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOiChg-second { background-color:#dff2d2 !important; }
+
+/* Ranked OI-change cells must use their dark heatmap text colour, not the
+   positive/negative live-value colour. Apply to both value and percentage. */
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-callOiChg-first,
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-callOiChg-first *,
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-callOiChg-first strong,
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-callOiChg-first small { color:#351018 !important; }
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-callOiChg-second,
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-callOiChg-second *,
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-callOiChg-second strong,
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-callOiChg-second small { color:#54232a !important; }
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOiChg-first,
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOiChg-first *,
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOiChg-first strong,
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOiChg-first small { color:#1b3c12 !important; }
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOiChg-second,
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOiChg-second *,
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOiChg-second strong,
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOiChg-second small { color:#2b4820 !important; }
