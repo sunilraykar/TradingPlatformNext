@@ -3220,3 +3220,16 @@
 .ltp-option-chain .ltp-option-table tbody td.ltp-rank-putOiChg-second strong,
 .ltp-option-chain .ltp-option-table tbody td.ltp-rank-putOiChg-second small { color: #2b4820 !important; }
 
+/* Final rank heatmap precedence: ranked cells must override theme zebra striping and ATM row fills. */
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-callOiChg-first { background-color:#f5a0a8 !important; }
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-callOiChg-second { background-color:#f9d5d9 !important; }
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-callOi-first { background-color:#8ed0f2 !important; }
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-callOi-second { background-color:#cceafa !important; }
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-callVol-first { background-color:#fff36a !important; }
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-callVol-second { background-color:#ffe6a1 !important; }
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putVol-first { background-color:#a9e4dc !important; }
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putVol-second { background-color:#d2f1ec !important; }
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOi-first { background-color:#b8d6ff !important; }
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOi-second { background-color:#dce9ff !important; }
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOiChg-first { background-color:#b9e6a2 !important; }
+:root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOiChg-second { background-color:#dff2d2 !important; }
