@@ -3146,3 +3146,21 @@
   border-color: #425b78 !important;
 }
 
+/* Restore the alternating blue strike-price emphasis visible in the reference chain. */
+.ltp-option-chain .ltp-option-table tbody tr:nth-child(odd):not(.ltp-spot-marker-row) td.ltp-strike-cell {
+  background: #60a5fa !important;
+  color: #10243b !important;
+}
+.ltp-option-chain .ltp-option-table tbody tr:nth-child(odd):not(.ltp-spot-marker-row) td.ltp-strike-cell .ltp-strike-order-button,
+.ltp-option-chain .ltp-option-table tbody tr:nth-child(odd):not(.ltp-spot-marker-row) td.ltp-strike-cell .ltp-strike-order-button strong {
+  color: #10243b !important;
+}
+.ltp-option-chain .ltp-option-table tbody tr:nth-child(even):not(.ltp-spot-marker-row) td.ltp-strike-cell {
+  background: #1d2a3d !important;
+  color: #f1f5fc !important;
+}
+.ltp-option-chain .ltp-option-table tbody tr:nth-child(even):not(.ltp-spot-marker-row) td.ltp-strike-cell .ltp-strike-order-button,
+.ltp-option-chain .ltp-option-table tbody tr:nth-child(even):not(.ltp-spot-marker-row) td.ltp-strike-cell .ltp-strike-order-button strong {
+  color: #f1f5fc !important;
+}
+
