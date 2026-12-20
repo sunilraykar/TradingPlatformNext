@@ -1,0 +1,1074 @@
+/*
+ * Trading App shared design system.
+ * Loaded after feature styles so the semantic tokens and shared component
+ * standards are authoritative across all screens.
+ */
+
+:root {
+  --ui-font: var(--font-ui);
+  --ui-font-numeric: var(--font-numeric);
+  --ui-radius-sm: 6px;
+  --ui-radius-md: 8px;
+  --ui-radius-lg: 12px;
+  --ui-control-height: 38px;
+  --ui-focus-ring: 0 0 0 3px color-mix(in srgb, var(--ui-accent) 22%, transparent);
+}
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ui-bg: #101827;
+  --ui-surface: #172338;
+  --ui-surface-raised: #1D2A3D;
+  --ui-surface-inset: #111C2D;
+  --ui-nav-bg: #101827;
+  --ui-text: #B8C5D6;
+  --ui-text-strong: #F1F5FC;
+  --ui-muted: #AAB8CC;
+  --ui-border: #334155;
+  --ui-accent: #3B82F6;
+  --ui-accent-contrast: #FFFFFF;
+  --ui-accent-soft: #1C3557;
+  --ui-hover: #24344A;
+  --ui-table-head: #1D2A3D;
+  --ui-table-row: #172338;
+  --ui-table-row-alt: #1A273B;
+  --ui-positive: #4ADE80;
+  --ui-positive-soft: #16382A;
+  --ui-negative: #F87171;
+  --ui-negative-soft: #47262C;
+  --ui-warning: #FBBF24;
+  --ui-warning-soft: #44351A;
+  --ui-shadow: 0 1px 3px rgba(0, 0, 0, .24);
+
+  /* Compatibility aliases for existing component styles. */
+  --app-bg: var(--ui-bg);
+  --surface: var(--ui-surface);
+  --surface-raised: var(--ui-surface-raised);
+  --surface-inset: var(--ui-surface-inset);
+  --nav-bg: var(--ui-nav-bg);
+  --accent: var(--ui-accent);
+  --accent-contrast: var(--ui-accent-contrast);
+  --text: var(--ui-text);
+  --text-strong: var(--ui-text-strong);
+  --muted: var(--ui-muted);
+  --line: var(--ui-border);
+  --panel: var(--ui-surface);
+  --panel-bg: var(--ui-surface-raised);
+  --border-color: var(--ui-border);
+  --cyan: var(--ui-accent);
+  --green: var(--ui-positive);
+  --red: var(--ui-negative);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --ui-bg: #F3F6FA;
+  --ui-surface: #FFFFFF;
+  --ui-surface-raised: #FFFFFF;
+  --ui-surface-inset: #EEF2F7;
+  --ui-nav-bg: #FFFFFF;
+  --ui-text: #334155;
+  --ui-text-strong: #17243A;
+  --ui-muted: #53647B;
+  --ui-border: #DCE3EC;
+  --ui-accent: #2563EB;
+  --ui-accent-contrast: #FFFFFF;
+  --ui-accent-soft: #EAF1FF;
+  --ui-hover: #EAF0F8;
+  --ui-table-head: #EDF2F7;
+  --ui-table-row: #FFFFFF;
+  --ui-table-row-alt: #F8FAFC;
+  --ui-positive: #16834D;
+  --ui-positive-soft: #E7F5EC;
+  --ui-negative: #C13D43;
+  --ui-negative-soft: #FCEBEC;
+  --ui-warning: #A16207;
+  --ui-warning-soft: #FFF5D9;
+  --ui-shadow: 0 1px 3px rgba(15, 23, 42, .08);
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  background: var(--ui-bg);
+  color: var(--ui-text);
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.45;
+  font-synthesis: none;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+  transition: background-color .18s ease, color .18s ease;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: var(--font-ui);
+}
+
+.app-shell {
+  color: var(--ui-text);
+}
+
+.topbar {
+  background: var(--ui-nav-bg);
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.brand-mark {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: #FFFFFF;
+  box-shadow: none;
+}
+
+.brand-copy strong {
+  color: var(--ui-text-strong);
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.brand-copy span {
+  color: var(--ui-muted);
+  font-size: 12px;
+  letter-spacing: .02em;
+  text-transform: none;
+}
+
+.status-pill {
+  min-height: 30px;
+  background: var(--ui-surface);
+  border-color: var(--ui-border);
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+
+.status-pill.online {
+  color: var(--ui-positive);
+}
+
+.status-pill.offline {
+  color: var(--ui-negative);
+}
+
+.application-tabs,
+.kite-tabs,
+.settings-tabs,
+.theme-switch,
+.index-switch {
+  background: var(--ui-surface-inset);
+  border-color: var(--ui-border);
+}
+
+.application-tabs button,
+.kite-tabs button,
+.settings-tabs button,
+.theme-switch button,
+.index-switch button {
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-muted);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.25;
+  text-transform: none;
+}
+
+.application-tabs button:hover,
+.kite-tabs button:hover,
+.settings-tabs button:hover,
+.theme-switch button:hover,
+.index-switch button:hover {
+  background: var(--ui-hover);
+  color: var(--ui-text-strong);
+}
+
+.application-tabs button.active,
+.kite-tabs button.active,
+.settings-tabs button.active,
+.theme-switch button.active,
+.index-switch button.selected {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: var(--ui-accent-contrast);
+}
+
+.theme-switch button.active {
+  box-shadow: none;
+}
+
+.button,
+.button.primary,
+.button.secondary,
+.trade-filter-button,
+.trade-date-nav-button,
+.settings-actions button,
+.ltp-refresh,
+.blast-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-align: center;
+  text-transform: none;
+  box-shadow: none;
+}
+
+.button.primary,
+.settings-actions button.primary,
+.ltp-refresh {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: var(--ui-accent-contrast);
+}
+
+.button.secondary,
+.trade-filter-button,
+.trade-date-nav-button,
+.settings-actions button.secondary,
+.blast-refresh {
+  background: var(--ui-surface-raised);
+  border-color: var(--ui-border);
+  color: var(--ui-text-strong);
+}
+
+.trade-filter-button.active,
+.trade-date-nav-button.active {
+  background: var(--ui-accent-soft);
+  border-color: var(--ui-accent);
+  color: var(--ui-text-strong);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 2px;
+  box-shadow: var(--ui-focus-ring);
+}
+
+input,
+select,
+textarea,
+.settings-control input,
+.settings-control select,
+.settings-control textarea,
+.blast-actions input,
+.ltp-controls input,
+.ltp-controls select {
+  min-height: 36px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text-strong);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--ui-muted);
+  opacity: 1;
+}
+
+h1,
+h2,
+h3,
+h4,
+.page-heading h1,
+.panel-header h2,
+.settings-section h2,
+.settings-section h3 {
+  color: var(--ui-text-strong);
+  font-family: var(--font-ui);
+  text-transform: none;
+}
+
+.page-heading h1 {
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: -.35px;
+  font-weight: 600;
+}
+
+.panel-header h2,
+.settings-section h2 {
+  font-size: 18px;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+.settings-section h3,
+.panel h3 {
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+p {
+  color: inherit;
+}
+
+.eyebrow,
+.metric span,
+.panel-footer,
+.heading-meta,
+.control-note,
+.interval-select,
+.data-count,
+.legend,
+.footer,
+.settings-intro,
+.settings-ui-only-note,
+.kite-data-subtitle,
+.kite-data-empty,
+.kite-error,
+.kite-account-stat span,
+.kite-account-balance span,
+.kite-dashboard-activity span,
+.trade-date-navigator-label > span,
+.blast-title > span,
+.ltp-brand small,
+.ltp-controls label,
+.ltp-panel-heading > span,
+.ltp-panel-heading > small,
+.ltp-market-strip span,
+.ltp-intelligence-strip > div > span,
+.ltp-table-legend,
+.ltp-chart-legend,
+.ltp-chart-footer,
+.ltp-footer {
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+small {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.eyebrow,
+.metric span,
+.kite-account-stat span,
+.kite-account-balance span,
+.kite-dashboard-activity span {
+  color: var(--ui-muted);
+  font-weight: 600;
+}
+
+.panel,
+.control-panel,
+.metric,
+.settings-section,
+.trade-create-form,
+.autotrender-active-trades,
+.trade-date-filter-panel,
+.trade-terminal-table-panel,
+.kite-account-stat,
+.kite-account-balance,
+.kite-segment-card,
+.kite-dashboard-section,
+.blast-toolbar,
+.blast-table-scroll {
+  background: var(--ui-surface);
+  border-color: var(--ui-border);
+  color: var(--ui-text);
+  box-shadow: var(--ui-shadow);
+}
+
+.metric,
+.latest-candle-card {
+  background: var(--ui-surface-raised);
+  border-color: var(--ui-border);
+}
+
+.panel-header,
+.panel-footer {
+  border-color: var(--ui-border);
+}
+
+.panel-header h2,
+.panel h3,
+.metric strong,
+.kite-account-stat strong,
+.kite-account-balance strong {
+  color: var(--ui-text-strong);
+}
+
+.metric span,
+.panel-footer,
+.heading-meta,
+.control-note,
+.interval-select,
+.legend,
+.footer {
+  color: var(--ui-muted);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--ui-text);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+thead {
+  background: var(--ui-table-head);
+}
+
+th {
+  color: var(--ui-muted);
+  background: var(--ui-table-head);
+  border-color: var(--ui-border);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.35;
+  text-transform: none;
+}
+
+td {
+  color: var(--ui-text);
+  border-color: var(--ui-border);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+tbody tr:hover,
+.calculated-table tbody tr:hover {
+  background: var(--ui-hover);
+}
+
+.data-count {
+  color: var(--ui-muted);
+  background: var(--ui-surface-inset);
+}
+
+.signal-tag {
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-inset);
+  color: var(--ui-text-strong);
+  font-family: var(--font-ui);
+  font-size: 12px;
+}
+
+.signal-tag.signal-buy,
+.positive,
+.metric .positive {
+  color: var(--ui-positive);
+}
+
+.signal-tag.signal-sell,
+.negative,
+.metric .negative {
+  color: var(--ui-negative);
+}
+
+.signal-tag.signal-buy {
+  background: var(--ui-positive-soft);
+  border-color: color-mix(in srgb, var(--ui-positive) 35%, var(--ui-border));
+}
+
+.signal-tag.signal-sell {
+  background: var(--ui-negative-soft);
+  border-color: color-mix(in srgb, var(--ui-negative) 35%, var(--ui-border));
+}
+
+select,
+input,
+textarea {
+  accent-color: var(--ui-accent);
+}
+
+.settings-control,
+.settings-control > span,
+.settings-control label {
+  color: var(--ui-text);
+}
+
+.settings-control input,
+.settings-control select,
+.settings-control textarea {
+  background: var(--ui-surface-raised);
+  border-color: var(--ui-border);
+  color: var(--ui-text-strong);
+}
+
+.error-banner {
+  background: var(--ui-negative-soft);
+  border-color: color-mix(in srgb, var(--ui-negative) 38%, var(--ui-border));
+  color: var(--ui-text-strong);
+}
+
+.error-banner strong,
+.error-banner span {
+  color: var(--ui-text-strong);
+}
+
+.success-banner {
+  background: var(--ui-positive-soft);
+  border-color: color-mix(in srgb, var(--ui-positive) 38%, var(--ui-border));
+  color: var(--ui-text-strong);
+}
+
+.success-banner strong,
+.success-banner span {
+  color: var(--ui-text-strong);
+}
+
+.auth-notice {
+  background: var(--ui-accent-soft);
+  border-color: color-mix(in srgb, var(--ui-accent) 35%, var(--ui-border));
+  color: var(--ui-text-strong);
+}
+
+.auth-notice p {
+  color: var(--ui-muted);
+}
+
+.zero-line,
+.ltp-chart-grid {
+  stroke: var(--ui-border);
+}
+
+.chart-axis,
+.chart-times {
+  color: var(--ui-muted);
+  font-family: var(--font-numeric);
+  font-size: 12px;
+}
+
+.chart-empty,
+.empty-cell {
+  color: var(--ui-muted);
+}
+
+.series-summary > div,
+.latest-record-grid > div {
+  background: var(--ui-surface-inset);
+  border-color: var(--ui-border);
+}
+
+.price-vwap-tooltip {
+  background: var(--ui-surface-raised);
+  border-color: var(--ui-border);
+  color: var(--ui-text);
+  box-shadow: var(--ui-shadow);
+}
+
+.price-vwap-tooltip strong {
+  color: var(--ui-text-strong);
+}
+
+.trade-modal-backdrop {
+  background: rgba(15, 23, 42, .58);
+}
+
+.trade-instrument-option {
+  background: var(--ui-surface-raised);
+  border-color: var(--ui-border);
+  color: var(--ui-text-strong);
+}
+
+.trade-instrument-option:hover,
+.trade-instrument-option:focus-visible {
+  background: var(--ui-hover);
+}
+
+.kite-data-empty,
+.empty-cell {
+  color: var(--ui-muted);
+}
+
+.kite-account-stat span,
+.kite-account-balance span,
+.kite-dashboard-activity span {
+  color: var(--ui-muted);
+}
+
+.kite-account-stat strong,
+.kite-account-balance strong {
+  color: var(--ui-text-strong);
+}
+
+.kite-account-balance strong {
+  color: var(--ui-positive);
+}
+
+.blast-panel {
+  color: var(--ui-text);
+  background: var(--ui-surface);
+}
+
+.blast-toolbar {
+  border-color: var(--ui-border);
+}
+
+.blast-title > span,
+.blast-fetch-meta {
+  color: var(--ui-muted);
+}
+
+.blast-actions input {
+  background: var(--ui-surface-raised);
+  border-color: var(--ui-border);
+  color: var(--ui-text-strong);
+}
+
+.blast-table {
+  color: var(--ui-text);
+  font-size: 13px;
+}
+
+.blast-table th {
+  background: var(--ui-table-head);
+  color: var(--ui-text-strong);
+  border-bottom: 1px solid var(--ui-border);
+  font-size: 12px;
+  text-transform: none;
+}
+
+.blast-table th.blast-bullish-heading {
+  background: var(--ui-positive-soft);
+  color: var(--ui-positive);
+}
+
+.blast-table th.blast-bearish-heading {
+  background: var(--ui-negative-soft);
+  color: var(--ui-negative);
+}
+
+.blast-table td {
+  color: var(--ui-text);
+  border-color: var(--ui-border);
+  font-size: 13px;
+}
+
+.blast-table tbody tr:nth-child(odd) {
+  background: var(--ui-table-row-alt);
+}
+
+.blast-table tbody tr:hover {
+  background: var(--ui-hover);
+}
+
+.blast-table .blast-symbol,
+.blast-symbol-link {
+  color: var(--ui-accent);
+}
+
+.blast-table .blast-nearest-entry {
+  background: var(--ui-accent-soft);
+  color: var(--ui-text-strong);
+  border: 1px solid var(--ui-accent);
+  box-shadow: none;
+}
+
+/* Option Chain is brought onto the same tokens, rather than maintaining a
+   separate orange/grey theme. Targeted !important declarations override the
+   legacy screen stylesheet where it marked its old colours as important. */
+:root[data-theme] .ltp-option-chain {
+  background: var(--ui-bg) !important;
+  color: var(--ui-text) !important;
+  color-scheme: inherit !important;
+  font-family: var(--font-ui) !important;
+}
+
+:root[data-theme] .ltp-option-toolbar,
+:root[data-theme] .ltp-option-panel,
+:root[data-theme] .ltp-chart-panel {
+  background: var(--ui-surface) !important;
+  border-color: var(--ui-border) !important;
+  color: var(--ui-text) !important;
+  box-shadow: var(--ui-shadow) !important;
+}
+
+:root[data-theme] .ltp-option-toolbar {
+  min-height: 52px;
+}
+
+:root[data-theme] .ltp-brand-icon,
+:root[data-theme] .ltp-refresh {
+  background: var(--ui-accent) !important;
+  border-color: var(--ui-accent) !important;
+  color: #FFFFFF !important;
+}
+
+:root[data-theme] .ltp-brand strong,
+:root[data-theme] .ltp-panel-heading h2,
+:root[data-theme] .ltp-chart-quote strong,
+:root[data-theme] .ltp-intelligence-strip strong {
+  color: var(--ui-text-strong) !important;
+}
+
+:root[data-theme] .ltp-brand small,
+:root[data-theme] .ltp-controls label,
+:root[data-theme] .ltp-feed-status,
+:root[data-theme] .ltp-panel-heading span,
+:root[data-theme] .ltp-panel-heading > small,
+:root[data-theme] .ltp-market-strip span,
+:root[data-theme] .ltp-intelligence-strip > div > span,
+:root[data-theme] .ltp-table-legend,
+:root[data-theme] .ltp-chart-legend,
+:root[data-theme] .ltp-chart-footer,
+:root[data-theme] .ltp-footer {
+  color: var(--ui-muted) !important;
+  font-size: 12px !important;
+  letter-spacing: 0;
+}
+
+:root[data-theme] .ltp-controls input,
+:root[data-theme] .ltp-controls select {
+  background: var(--ui-surface-raised) !important;
+  border-color: var(--ui-border) !important;
+  color: var(--ui-text-strong) !important;
+  font-family: var(--font-ui) !important;
+  font-size: 13px !important;
+  min-height: 36px;
+}
+
+:root[data-theme] .ltp-direction-banner {
+  background: var(--ui-accent-soft) !important;
+  border-color: var(--ui-accent) !important;
+  color: var(--ui-text-strong) !important;
+}
+
+:root[data-theme] .ltp-direction-banner span,
+:root[data-theme] .ltp-direction-banner strong,
+:root[data-theme] .ltp-direction-banner small {
+  color: var(--ui-text-strong) !important;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+:root[data-theme] .ltp-market-strip,
+:root[data-theme] .ltp-intelligence-strip {
+  background: var(--ui-border) !important;
+  border-color: var(--ui-border) !important;
+}
+
+:root[data-theme] .ltp-market-strip > div,
+:root[data-theme] .ltp-intelligence-strip > div {
+  background: var(--ui-surface-raised) !important;
+  color: var(--ui-text) !important;
+}
+
+:root[data-theme] .ltp-market-strip > div:first-child,
+:root[data-theme] .ltp-intelligence-strip .ltp-intelligence-title {
+  background: var(--ui-accent-soft) !important;
+  color: var(--ui-text-strong) !important;
+}
+
+:root[data-theme] .ltp-market-strip strong,
+:root[data-theme] .ltp-intelligence-strip strong {
+  color: var(--ui-text-strong) !important;
+  font-family: var(--font-numeric) !important;
+  font-size: 14px;
+}
+
+:root[data-theme] .ltp-option-table th {
+  background: var(--ui-table-head) !important;
+  border-color: var(--ui-border) !important;
+  color: var(--ui-muted) !important;
+  font-family: var(--font-ui) !important;
+  font-size: 12px !important;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:root[data-theme] .ltp-option-table th:nth-child(-n+4),
+:root[data-theme] .ltp-option-table th:nth-child(n+6) {
+  background: var(--ui-table-head) !important;
+  color: var(--ui-text-strong) !important;
+}
+
+:root[data-theme] .ltp-option-table th.ltp-strike-head,
+:root[data-theme] .ltp-option-table tfoot td.ltp-strike-head {
+  background: var(--ui-accent) !important;
+  color: #FFFFFF !important;
+}
+
+:root[data-theme] .ltp-option-table td {
+  background: var(--ui-table-row) !important;
+  border-color: var(--ui-border) !important;
+  color: var(--ui-text-strong) !important;
+  font-family: var(--font-numeric) !important;
+  font-size: 13px !important;
+}
+
+:root[data-theme] .ltp-option-table tbody tr:nth-child(even) td {
+  background: var(--ui-table-row-alt) !important;
+}
+
+:root[data-theme] .ltp-option-table tbody tr:hover td {
+  background: var(--ui-hover) !important;
+}
+
+:root[data-theme] .ltp-option-table td.ltp-strike-cell {
+  background: var(--ui-accent) !important;
+  color: #FFFFFF !important;
+}
+
+:root[data-theme] .ltp-option-table .ltp-atm-row td {
+  background: var(--ui-accent-soft) !important;
+  color: var(--ui-text-strong) !important;
+}
+
+:root[data-theme] .ltp-option-table .ltp-atm-row td.ltp-strike-cell {
+  background: var(--ui-accent) !important;
+  color: #FFFFFF !important;
+}
+
+:root[data-theme] .ltp-option-table td.ltp-max-cell {
+  background: var(--ui-accent-soft) !important;
+  color: var(--ui-text-strong) !important;
+}
+
+:root[data-theme] .ltp-option-table td.positive,
+:root[data-theme] .ltp-table-legend .positive {
+  color: var(--ui-positive) !important;
+}
+
+:root[data-theme] .ltp-option-table td.negative,
+:root[data-theme] .ltp-table-legend .negative {
+  color: var(--ui-negative) !important;
+}
+
+:root[data-theme] .ltp-option-table td small,
+:root[data-theme] .ltp-strike-cell small,
+:root[data-theme] .ltp-reversal {
+  color: var(--ui-muted) !important;
+  font-size: 12px !important;
+  font-family: var(--font-ui) !important;
+}
+
+:root[data-theme] .ltp-reversal {
+  background: var(--ui-surface-inset) !important;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+}
+
+:root[data-theme] .ltp-reversal.positive {
+  background: var(--ui-positive-soft) !important;
+  color: var(--ui-positive) !important;
+}
+
+:root[data-theme] .ltp-reversal.negative {
+  background: var(--ui-negative-soft) !important;
+  color: var(--ui-negative) !important;
+}
+
+:root[data-theme] .ltp-spot-marker-row td {
+  background: var(--ui-accent-soft) !important;
+  border-color: var(--ui-accent) !important;
+  color: var(--ui-text-strong) !important;
+  font-size: 12px !important;
+}
+
+:root[data-theme] .ltp-spot-marker-row td.ltp-spot-marker-cell {
+  background: var(--ui-accent) !important;
+  color: #FFFFFF !important;
+}
+
+:root[data-theme] .ltp-rs-chip {
+  background: var(--ui-surface-raised) !important;
+  border-color: var(--ui-border) !important;
+  color: var(--ui-text-strong) !important;
+  box-shadow: none !important;
+  font-size: 12px !important;
+}
+
+:root[data-theme] .ltp-rs-chip b {
+  color: var(--ui-text-strong) !important;
+  font-size: 12px !important;
+}
+
+:root[data-theme] .ltp-rs-chip strong {
+  color: var(--ui-accent) !important;
+  font-size: 12px !important;
+}
+
+:root[data-theme] .ltp-rs-chip small {
+  color: var(--ui-muted) !important;
+  font-size: 12px !important;
+}
+
+:root[data-theme] .ltp-chart-quote {
+  background: var(--ui-surface-inset) !important;
+  border-color: var(--ui-border) !important;
+}
+
+:root[data-theme] .ltp-chart-quote span,
+:root[data-theme] .ltp-chart-footer,
+:root[data-theme] .ltp-chart-legend {
+  color: var(--ui-muted) !important;
+}
+
+:root[data-theme] .ltp-candle-chart {
+  background: var(--ui-surface) !important;
+}
+
+:root[data-theme] .ltp-chart-grid {
+  stroke: var(--ui-border) !important;
+}
+
+:root[data-theme] .ltp-chart-axis {
+  fill: var(--ui-muted) !important;
+  font-family: var(--font-numeric) !important;
+  font-size: 12px !important;
+}
+
+:root[data-theme] .ltp-level-label {
+  font-family: var(--font-ui) !important;
+  font-size: 12px !important;
+}
+
+:root[data-theme] .ltp-level-label.resistance,
+:root[data-theme] .ltp-level-label.resistance-risk {
+  fill: var(--ui-negative) !important;
+}
+
+:root[data-theme] .ltp-level-label.support,
+:root[data-theme] .ltp-level-label.support-risk {
+  fill: var(--ui-positive) !important;
+}
+
+:root[data-theme] .ltp-level-label.max-pain {
+  fill: var(--ui-warning) !important;
+}
+
+:root[data-theme] .ltp-level-line.resistance,
+:root[data-theme] .ltp-level-line.resistance-risk {
+  stroke: var(--ui-negative) !important;
+}
+
+:root[data-theme] .ltp-level-line.support,
+:root[data-theme] .ltp-level-line.support-risk {
+  stroke: var(--ui-positive) !important;
+}
+
+:root[data-theme] .ltp-level-line.max-pain {
+  stroke: var(--ui-warning) !important;
+}
+
+:root[data-theme] .ltp-chart-empty {
+  background: var(--ui-surface) !important;
+  color: var(--ui-muted) !important;
+}
+
+:root[data-theme] .ltp-chart-empty strong {
+  color: var(--ui-text-strong) !important;
+}
+
+:root[data-theme] .ltp-chart-empty small {
+  color: var(--ui-muted) !important;
+  font-size: 12px !important;
+}
+
+:root[data-theme] .ltp-chart-footer {
+  border-color: var(--ui-border) !important;
+}
+
+:root[data-theme] .ltp-error {
+  background: var(--ui-negative-soft) !important;
+  border-color: var(--ui-negative) !important;
+  color: var(--ui-negative) !important;
+}
+
+:root[data-theme] .ltp-auth-banner {
+  background: var(--ui-warning-soft) !important;
+  border-color: var(--ui-warning) !important;
+  color: var(--ui-text-strong) !important;
+}
+
+:root[data-theme] .ltp-auth-banner strong,
+:root[data-theme] .ltp-auth-banner small {
+  color: var(--ui-text-strong) !important;
+}
+
+@media (max-width: 760px) {
+  .application-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .application-tabs button {
+    flex: 0 0 auto;
+  }
+
+  .topbar-right {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .heading-meta {
+    text-align: left;
+  }
+
+  .metric-grid,
+  .autotrender-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .content-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ltp-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ltp-option-table {
+    min-width: 840px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

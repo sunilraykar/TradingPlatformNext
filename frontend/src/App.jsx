@@ -239,11 +239,11 @@ function PriceVwapChart({ rows, levels = [], entryStartTime = '10:00', entryEndT
         {summary?.dayChangePercent != null && <strong className={indexChangeDirection} style={{ display: 'block', marginTop: '2px', fontSize: '12px' }}>{number(summary.dayChangePercent)}%{summary.dayChangeAbsolute == null ? '' : ` (${summary.dayChangeAbsolute > 0 ? '+' : ''}${number(summary.dayChangeAbsolute)})`}</strong>}
       </div>
       <div style={{ minWidth: '105px', padding: '0 10px', textAlign: 'center', borderLeft: '1px solid var(--border-color, #263449)' }}>
-        <div style={{ color: 'var(--muted, #8da0bb)', fontSize: '10px' }}>CALL STRENGTH</div>
+        <div style={{ color: 'var(--muted, #8da0bb)', fontSize: '10px' }}>Call Strength</div>
         <strong style={{ display: 'block', marginTop: '4px', fontSize: '18px', color: '#34d399' }}>{callStrength == null ? '—' : `${number(callStrength)}%`}</strong>
       </div>
       <div style={{ minWidth: '130px', padding: '0 18px', textAlign: 'center', borderLeft: '1px solid var(--border-color, #263449)' }}>
-        <div style={{ color: 'var(--muted, #8da0bb)', fontSize: '10px' }}>PUT STRENGTH</div>
+        <div style={{ color: 'var(--muted, #8da0bb)', fontSize: '10px' }}>Put Strength</div>
         <strong style={{ display: 'block', marginTop: '4px', fontSize: '18px', color: '#f87171' }}>{putStrength == null ? '—' : `${number(putStrength)}%`}</strong>
       </div>
       <div style={{ minWidth: '130px', padding: '0 18px', textAlign: 'center', borderLeft: '1px solid var(--border-color, #263449)' }}>
@@ -1223,14 +1223,14 @@ function SwingTradeSettings({ value, change }) {
         {(isCash || isFutures || isOptions) && select(prefix + 'Product', 'Product Type', isCash ? [['MIS','MIS — Intraday'],['CNC','CNC — Delivery']] : [['MIS','MIS — Intraday'],['NRML','NRML — Carry Forward']])}
         {(isCash || isFutures || isOptions) && select(prefix + 'OrderType', 'Order Type', [['MARKET','Market'],['LIMIT','Limit']])}
       </div>
-      {instrument === 'DISABLED' && <p className="settings-intro">This signal side will be ignored.</p>}{instrument !== 'DISABLED' && <p className="settings-intro">PAPER execution reads the selected option strategy, strike selection, expiry, product and order type. The selected combination must resolve to a valid Kite contract and fresh quote.</p>}
+      {instrument === 'DISABLED' && <p className="settings-intro">This signal side will be ignored.</p>}{instrument !== 'DISABLED' && <p className="settings-intro">Paper execution reads the selected option strategy, strike selection, expiry, product and order type. The selected combination must resolve to a valid Kite contract and fresh quote.</p>}
       {isCash && side === 'Bearish' && <p className="settings-intro">Cash SELL orders require an intraday product or sufficient holdings for delivery. Order eligibility will be checked before execution.</p>}
     </section>;
   };
   return <div className="swing-trade-settings">
     <p className="settings-intro">Configure Bullish and Bearish signals independently. Settings are saved to the shared application settings store. PAPER mode currently supports automatic long-option entries when fresh Kite option quotes are available. LIVE mode is not yet enabled for Swing execution.</p>
     <section className="panel swing-common-card">
-      <div className="panel-header"><div><div className="eyebrow">GLOBAL CONTROL</div><h3>Automatic Trading</h3></div></div>
+      <div className="panel-header"><div><div className="eyebrow">Global Control</div><h3>Automatic Trading</h3></div></div>
       <div className="swing-common-grid">
         {toggle('swingAutoTradingEnabled', 'Enable Swing automatic trading', 'Master switch for automatic Swing entries. Keep OFF until PAPER behavior has been validated.')}
         {select('swingExecutionMode', 'Swing Execution Mode', [['PAPER','Paper Trading'],['LIVE','Live Trading']], 'PAPER is currently supported. LIVE is fail-closed until Swing-specific broker order reconciliation and exits are implemented.')}
@@ -1238,7 +1238,7 @@ function SwingTradeSettings({ value, change }) {
     </section>
     <div className="swing-sides-grid">{sideCard('Bullish','Bullish Signal Configuration','bullish')}{sideCard('Bearish','Bearish Signal Configuration','bearish')}</div>
     <section className="panel swing-common-card swing-risk-panel">
-      <div className="panel-header"><div><div className="eyebrow">SHARED LIMITS</div><h3>Risk Management</h3></div></div>
+      <div className="panel-header"><div><div className="eyebrow">Shared Limits</div><h3>Risk Management</h3></div></div>
       <div className="swing-risk-layout">
         <section className="swing-risk-section">
           <h4>Trade Limits</h4>
@@ -1725,7 +1725,7 @@ function AutoTrenderHistoricalData({ autotrenderView, navigateApp, mins, autotre
           if (index >= 0 && dates[index + 1]) openSnapshot(dates[index + 1]);
         }}>‹</button>
         <div className="historical-selected-date">
-          <span className="eyebrow">SELECTED TRADING DATE</span>
+          <span className="eyebrow">Selected Trading Date</span>
           <strong>{selected?.trading_date ? new Date(selected.trading_date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }) : loading ? 'Loading dates…' : 'No saved dates'}</strong>
           {detailLoading && <span className="settings-intro">Loading records…</span>}
         </div>
@@ -1978,9 +1978,9 @@ function KiteDataTable({ rows, emptyText = 'No records returned.', hiddenColumns
     {portfolioOrder && <div className="portfolio-order-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !portfolioOrderLoading) setPortfolioOrder(null); }}>
       <section className="portfolio-order-modal" role="dialog" aria-modal="true" aria-labelledby="portfolio-order-title">
         <header className="portfolio-order-modal-header portfolio-pro-header"><div><h3 id="portfolio-order-title">{portfolioOrder.symbol}</h3><span>{portfolioOrder.exchange} · Portfolio Order</span></div><button type="button" className="portfolio-order-modal-close" disabled={portfolioOrderLoading} onClick={() => setPortfolioOrder(null)} aria-label="Close">×</button></header>
-        <div className="portfolio-market-summary"><div className="portfolio-market-ltp"><span>LAST TRADED PRICE</span><strong>₹{portfolioOrder.lastPrice || "—"}</strong></div><div className="portfolio-market-stat"><span>BID</span><strong className="portfolio-bid">{portfolioOrder.bid == null ? "—" : `₹${portfolioOrder.bid}`}</strong></div><div className="portfolio-market-stat"><span>ASK</span><strong className="portfolio-ask">{portfolioOrder.ask == null ? "—" : `₹${portfolioOrder.ask}`}</strong></div><div className="portfolio-market-stat"><span>SPREAD</span><strong>{portfolioOrder.bid != null && portfolioOrder.ask != null ? `₹${(Number(portfolioOrder.ask)-Number(portfolioOrder.bid)).toFixed(2)}` : "—"}</strong></div><div className="portfolio-market-stat"><span>VOLUME</span><strong>{portfolioOrder.volume == null ? "—" : Number(portfolioOrder.volume).toLocaleString("en-IN")}</strong></div></div>
+        <div className="portfolio-market-summary"><div className="portfolio-market-ltp"><span>Last Traded Price</span><strong>₹{portfolioOrder.lastPrice || "—"}</strong></div><div className="portfolio-market-stat"><span>BID</span><strong className="portfolio-bid">{portfolioOrder.bid == null ? "—" : `₹${portfolioOrder.bid}`}</strong></div><div className="portfolio-market-stat"><span>ASK</span><strong className="portfolio-ask">{portfolioOrder.ask == null ? "—" : `₹${portfolioOrder.ask}`}</strong></div><div className="portfolio-market-stat"><span>SPREAD</span><strong>{portfolioOrder.bid != null && portfolioOrder.ask != null ? `₹${(Number(portfolioOrder.ask)-Number(portfolioOrder.bid)).toFixed(2)}` : "—"}</strong></div><div className="portfolio-market-stat"><span>VOLUME</span><strong>{portfolioOrder.volume == null ? "—" : Number(portfolioOrder.volume).toLocaleString("en-IN")}</strong></div></div>
         <div className="portfolio-order-form">
-          <div className="portfolio-order-field"><span>Transaction</span><div className="portfolio-choice-group"><button type="button" className={portfolioOrder.side === "BUY" ? "portfolio-choice active buy" : "portfolio-choice"} onClick={() => setPortfolioOrder((v) => ({ ...v, side: "BUY" }))}>BUY</button><button type="button" className={portfolioOrder.side === "SELL" ? "portfolio-choice active sell" : "portfolio-choice"} onClick={() => setPortfolioOrder((v) => ({ ...v, side: "SELL" }))}>SELL</button></div></div>
+          <div className="portfolio-order-field"><span>Transaction</span><div className="portfolio-choice-group"><button type="button" className={portfolioOrder.side === "BUY" ? "portfolio-choice active buy" : "portfolio-choice"} onClick={() => setPortfolioOrder((v) => ({ ...v, side: "BUY" }))}>Buy</button><button type="button" className={portfolioOrder.side === "SELL" ? "portfolio-choice active sell" : "portfolio-choice"} onClick={() => setPortfolioOrder((v) => ({ ...v, side: "SELL" }))}>Sell</button></div></div>
           <label className="portfolio-quantity-field">Quantity<div className="portfolio-quantity-stepper"><button type="button" aria-label="Decrease quantity" onClick={() => setPortfolioOrder((v) => ({ ...v, quantity: String(Math.max(1, (Number(v.quantity) || 1) - 1)) }))}>−</button><input type="number" min="1" step="1" value={portfolioOrder.quantity} onChange={(e) => setPortfolioOrder((v) => ({ ...v, quantity: e.target.value }))}/><button type="button" aria-label="Increase quantity" onClick={() => setPortfolioOrder((v) => ({ ...v, quantity: String((Number(v.quantity) || 0) + 1) }))}>+</button></div></label>
           <div className="portfolio-order-field"><span>Product</span><div className="portfolio-choice-group"><button type="button" className={portfolioOrder.product === "CNC" ? "portfolio-choice active" : "portfolio-choice"} onClick={() => setPortfolioOrder((v) => ({ ...v, product: "CNC" }))}>CNC</button><button type="button" className={portfolioOrder.product === "MIS" ? "portfolio-choice active" : "portfolio-choice"} onClick={() => setPortfolioOrder((v) => ({ ...v, product: "MIS" }))}>MIS</button></div></div>
           <div className="portfolio-order-field"><span>Order Type</span><div className="portfolio-choice-group portfolio-order-type-choices"><button type="button" className={portfolioOrder.orderType === "LIMIT" ? "portfolio-choice active" : "portfolio-choice"} onClick={() => setPortfolioOrder((v) => ({ ...v, orderType: "LIMIT" }))}>LIMIT</button><button type="button" className={portfolioOrder.orderType === "MARKET" ? "portfolio-choice active" : "portfolio-choice"} onClick={() => setPortfolioOrder((v) => ({ ...v, orderType: "MARKET" }))}>MARKET</button><button type="button" className={portfolioOrder.orderType === "GTT" ? "portfolio-choice active" : "portfolio-choice"} onClick={() => setPortfolioOrder((v) => ({ ...v, orderType: "GTT" }))}>GTT</button></div></div>
@@ -2648,7 +2648,7 @@ export default function App({ user = null, onSignOut }) {
     <main className={`app-shell${applicationTab === 'autotrender' && showAllIndices && autotrenderView === 'live' ? ' app-shell--all-indices' : ''}`}>
       <header className="topbar">
         <div className="brand-mark">TP</div>
-        <div className="brand-copy"><strong>TradingPlatformNext</strong><span>MARKET INTELLIGENCE</span></div>
+        <div className="brand-copy"><strong>TradingPlatformNext</strong><span>Market Intelligence</span></div>
       <nav className="application-tabs" aria-label="Application section">
         <button type="button" className={applicationTab === 'autotrender' ? 'active' : ''} onClick={() => navigateApp({ applicationTab: 'autotrender' })}>AutoTrender</button>
         <button type="button" className={applicationTab === 'option-chain' ? 'active' : ''} onClick={() => navigateApp({ applicationTab: 'option-chain' })}>Market Intelligence</button>
@@ -2687,7 +2687,7 @@ export default function App({ user = null, onSignOut }) {
       {applicationTab === 'settings' ? <SettingsPanel /> : applicationTab === 'trades' ? <TradeTerminal onUnderlyingSelect={openAutoTrenderUnderlying} onOpenOptionChain={openTradeOptionChain} /> : applicationTab === 'option-chain' ? <LtpOptionChainDashboard initialSymbol={selectedOptionChainSymbol} /> : applicationTab === 'autotrender' ? (autotrenderView === 'historical' ? <AutoTrenderHistoricalData autotrenderView={autotrenderView} navigateApp={navigateApp} mins={mins} autotrendSettings={autotrendSettings} /> : <>
       <section className="control-panel">
         <div className="index-switch" aria-label="Select index">
-          <button type="button" className={showAllIndices ? 'selected' : ''} onClick={() => navigateApp({ showAllIndices: true })}>DASHBOARD</button>
+          <button type="button" className={showAllIndices ? 'selected' : ''} onClick={() => navigateApp({ showAllIndices: true })}>Dashboard</button>
           {DEFAULT_INDICES.map((item) => <button key={item} className={!showAllIndices && index === item ? 'selected' : ''} onClick={() => navigateApp({ index: item, showAllIndices: false })}>{item}</button>)}
         </div>
         <div className="autotrend-refresh-meta" aria-label="Chart and refresh settings">
@@ -2774,12 +2774,12 @@ export default function App({ user = null, onSignOut }) {
             const detailRows = (value) => value && typeof value === 'object' ? Object.entries(value).filter(([, amount]) => amount !== null && amount !== undefined && typeof amount !== 'object') : [];
             return <div className="kite-dashboard-content">
               <div className="kite-account-summary">
-                <div className="kite-account-stat kite-account-balance"><span>AVAILABLE BALANCE</span><strong>{money(availableBalance)}</strong></div>
-                <div className="kite-account-stat"><span>NET EQUITY</span><strong>{money(equity.net)}</strong></div>
-                <div className="kite-account-stat"><span>ORDERS TODAY</span><strong>{dashboard.ordersToday}</strong></div>
-                <div className="kite-account-stat"><span>NET POSITIONS</span><strong>{dashboard.netPositions}</strong></div>
-                <div className="kite-account-stat"><span>DAY POSITIONS</span><strong>{dashboard.dayPositions}</strong></div>
-                <div className="kite-account-stat"><span>HOLDINGS</span><strong>{dashboard.holdingsCount}</strong></div>
+                <div className="kite-account-stat kite-account-balance"><span>Available Balance</span><strong>{money(availableBalance)}</strong></div>
+                <div className="kite-account-stat"><span>Net Equity</span><strong>{money(equity.net)}</strong></div>
+                <div className="kite-account-stat"><span>Orders Today</span><strong>{dashboard.ordersToday}</strong></div>
+                <div className="kite-account-stat"><span>Net Positions</span><strong>{dashboard.netPositions}</strong></div>
+                <div className="kite-account-stat"><span>Day Positions</span><strong>{dashboard.dayPositions}</strong></div>
+                <div className="kite-account-stat"><span>Holdings</span><strong>{dashboard.holdingsCount}</strong></div>
               </div>
               <div className="kite-dashboard-section-heading"><div><h3>Segment margins</h3></div></div>
               <div className="kite-segment-grid">

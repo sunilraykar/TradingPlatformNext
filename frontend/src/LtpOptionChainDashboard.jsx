@@ -210,7 +210,7 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
             ['distance', side === 'bullish' ? 'SUPPORT DISTANCE' : 'RESISTANCE DISTANCE'],
             ['secondLevel', side === 'bullish' ? 'TARGET' : 'RESISTANCE'],
             ['starRating', 'STAR RATING'],
-          ].map(([key, label]) => <th key={key}><button type="button" className="ltp-swing-sort-button" onClick={() => setSort((current) => ({ key, direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc' }))} aria-label={'Sort by ' + label} title={'Sort by ' + label}>{label}{sort.key === key ? (sort.direction === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</button></th>)}<th>SIGNAL CHECK / REASON</th>
+          ].map(([key, label]) => <th key={key}><button type="button" className="ltp-swing-sort-button" onClick={() => setSort((current) => ({ key, direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc' }))} aria-label={'Sort by ' + label} title={'Sort by ' + label}>{label}{sort.key === key ? (sort.direction === 'asc' ? ' ▲' : ' ▼') : ' ↕'}</button></th>)}<th>Signal Check / Reason</th>
         </tr></thead>
         <tbody>{[...rows].sort((a, b) => {
           const valueFor = (row) => {
@@ -816,10 +816,10 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
         </button>
       </div>
       <div className="ltp-controls ltp-contract-controls">
-        <label className="ltp-symbol-field"><span>SYMBOL</span><select value={symbol} onChange={(e) => openSymbolOptionChain(e.target.value)}>{symbols.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
-        <label className="ltp-expiry-field"><span>EXPIRY</span><select value={expiry} onChange={(e) => { const selected = expiries.find((item) => item.expiry === e.target.value); setExpiry(e.target.value); if (selected && selected.lot_size) setLotSize(selected.lot_size); }}>{expiries.length ? expiries.map((item) => <option key={item.expiry} value={item.expiry}>{item.expiry}</option>) : <option value={expiry}>{expiry}</option>}</select></label>
-        <label className="ltp-price-field"><span>PRICE</span><select value={priceMode} onChange={(e) => setPriceMode(e.target.value)}><option value="SPOT">SPOT</option><option value="FUTURE">FUTURE</option></select></label>
-        <label className="ltp-lot-size"><span>LOT SIZE</span><input type="number" min="1" value={lotSize} onChange={(e) => setLotSize(Number(e.target.value) || 1)} /></label>
+        <label className="ltp-symbol-field"><span>Symbol</span><select value={symbol} onChange={(e) => openSymbolOptionChain(e.target.value)}>{symbols.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+        <label className="ltp-expiry-field"><span>Expiry</span><select value={expiry} onChange={(e) => { const selected = expiries.find((item) => item.expiry === e.target.value); setExpiry(e.target.value); if (selected && selected.lot_size) setLotSize(selected.lot_size); }}>{expiries.length ? expiries.map((item) => <option key={item.expiry} value={item.expiry}>{item.expiry}</option>) : <option value={expiry}>{expiry}</option>}</select></label>
+        <label className="ltp-price-field"><span>Price</span><select value={priceMode} onChange={(e) => setPriceMode(e.target.value)}><option value="SPOT">Spot</option><option value="FUTURE">Future</option></select></label>
+        <label className="ltp-lot-size"><span>Lot Size</span><input type="number" min="1" value={lotSize} onChange={(e) => setLotSize(Number(e.target.value) || 1)} /></label>
       </div>
     </div>}
 
@@ -827,7 +827,7 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
     <section className="ltp-workspace">
       <article className="ltp-option-panel">
         <div className="ltp-table-scroll"><table className="ltp-option-table">
-          <thead><tr><th>CALL OI CHG</th><th>CALL OI</th><th>CALL VOLUME</th><th>CALL REVERSAL</th><th className="ltp-strike-head">STRIKE</th><th>PUT REVERSAL</th><th>PUT VOLUME</th><th>PUT OI</th><th>PUT OI CHG</th></tr></thead>
+          <thead><tr><th>Call OI Change</th><th>Call OI</th><th>Call Volume</th><th>Call Reversal</th><th className="ltp-strike-head">Strike</th><th>Put Reversal</th><th>Put Volume</th><th>Put OI</th><th>Put OI Change</th></tr></thead>
           <tbody>{visibleRows.map((row, index) => {
             const strike = n(row.strike);
             const nextStrike = index < visibleRows.length - 1 ? n(visibleRows[index + 1].strike) : null;
@@ -839,7 +839,7 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
                   <span className="ltp-rs-chip"><b>{rs.R_OI_Status || '—'}</b><strong>{fmt(rs.R_OI_ShiftingStrike_per, 2)}%</strong><small>OI · {rs.R_OI_Strike || '—'}{rs.R_OI_Shifting ? ' → ' + (rs.R_OI_ShiftingStrike || '—') : ''}</small></span>
                   <span className="ltp-rs-chip"><b>{rs.R_Vol_Status || '—'}</b><strong>{fmt(rs.R_Vol_ShiftingStrike_per, 2)}%</strong><small>VOL · {rs.R_Vol_Strike || '—'}{rs.R_Vol_Shifting ? ' → ' + (rs.R_Vol_ShiftingStrike || '—') : ''}</small></span>
                 </div></td>
-                <td className="ltp-spot-marker-cell"><strong>SPOT</strong><b>{fmt(underlying)}</b></td>
+                <td className="ltp-spot-marker-cell"><strong>Spot</strong><b>{fmt(underlying)}</b></td>
                 <td colSpan="4"><div className="ltp-rs-indicators ltp-rs-put">
                   <span className="ltp-rs-chip"><b>{rs.S_Vol_Status || '—'}</b><strong>{fmt(rs.S_Vol_ShiftingStrike_per, 2)}%</strong><small>VOL · {rs.S_Vol_Strike || '—'}{rs.S_Vol_Shifting ? ' → ' + (rs.S_Vol_ShiftingStrike || '—') : ''}</small></span>
                   <span className="ltp-rs-chip"><b>{rs.S_OI_Status || '—'}</b><strong>{fmt(rs.S_OI_ShiftingStrike_per, 2)}%</strong><small>OI · {rs.S_OI_Strike || '—'}{rs.S_OI_Shifting ? ' → ' + (rs.S_OI_ShiftingStrike || '—') : ''}</small></span>
@@ -851,20 +851,20 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
           </tbody>
           {visibleRows.length > 0 && <tfoot>
             <tr>
-              <td>CALL OI CHG<br />{fmt(total('callOIchg'), 0)}</td>
-              <td>CALL OI<br />{compact(total('callOI'))}</td>
-              <td>CALL VOL<br />{compact(total('callVol'))}</td>
-              <td>CALL REVERSAL</td>
-              <td className="ltp-strike-head">TOTAL</td>
-              <td>PUT REVERSAL</td>
-              <td>PUT VOL<br />{compact(total('putVol'))}</td>
-              <td>PUT OI<br />{compact(total('putOI'))}</td>
-              <td>PUT OI CHG<br />{fmt(total('putOIchg'), 0)}</td>
+              <td>Call OI Change<br />{fmt(total('callOIchg'), 0)}</td>
+              <td>Call OI<br />{compact(total('callOI'))}</td>
+              <td>Call Volume<br />{compact(total('callVol'))}</td>
+              <td>Call Reversal</td>
+              <td className="ltp-strike-head">Total</td>
+              <td>Put Reversal</td>
+              <td>Put Volume<br />{compact(total('putVol'))}</td>
+              <td>Put OI<br />{compact(total('putOI'))}</td>
+              <td>Put OI Change<br />{fmt(total('putOIchg'), 0)}</td>
             </tr>
             <tr className="ltp-total-summary-row">
               <td colSpan="4">PE − CE OI CHANGE<br /><strong>{fmt(total('putOIchg') - total('callOIchg'), 0)}</strong></td>
-              <td className="ltp-strike-head">VISIBLE STRIKES<br />{visibleRows.length}</td>
-              <td colSpan="4">TOTAL OI<br /><strong>{compact(total('callOI') + total('putOI'))}</strong></td>
+              <td className="ltp-strike-head">Visible Strikes<br />{visibleRows.length}</td>
+              <td colSpan="4">Total OI<br /><strong>{compact(total('callOI') + total('putOI'))}</strong></td>
             </tr>
           </tfoot>}
         </table></div>
@@ -883,22 +883,22 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
           { title: 'Max Pain', value: model.resistanceSL, color: '#ff9b45', lineStyle: 2 },
           { title: 'Max Pain', value: model.supportSL, color: '#ff9b45', lineStyle: 2 },
         ]} />
-        <section className="ltp-direction-banner ltp-chart-scenario"><span>MARKET SCENARIO</span><strong>{marketDirection}</strong><small>{model.scenario || ''}</small></section>
+        <section className="ltp-direction-banner ltp-chart-scenario"><span>Market Scenario</span><strong>{marketDirection}</strong><small>{model.scenario || ''}</small></section>
         <div className="ltp-chart-footer"><span>Source: Kite WebSocket + today's Kite candles</span><span>Fetched {fetchedAt}</span></div>
         <section className="ltp-intelligence-groups" aria-label="Resistance and support shifting">
           <article className="ltp-intelligence-group resistance-group">
-            <h3>RESISTANCE</h3>
-            <div className="ltp-intelligence-status"><span>STATUS</span><strong className={tone(rs.Resistance_Status)}>{rs.Resistance_Status || '—'}</strong></div>
-            <div><span>VOLUME SHIFT</span><strong>{rs.R_Vol_ShiftingStrike || '—'}</strong><small>{rs.R_Vol_Status || '—'}</small></div>
-            <div><span>OI SHIFT</span><strong>{rs.R_OI_ShiftingStrike || '—'}</strong><small>{rs.R_OI_Status || '—'}</small></div>
-            <div><span>RESISTANCE SHIFT</span><strong>{rs.R_ShiftingStrike || '—'}</strong></div>
+            <h3>Resistance</h3>
+            <div className="ltp-intelligence-status"><span>Status</span><strong className={tone(rs.Resistance_Status)}>{rs.Resistance_Status || '—'}</strong></div>
+            <div><span>Volume Shift</span><strong>{rs.R_Vol_ShiftingStrike || '—'}</strong><small>{rs.R_Vol_Status || '—'}</small></div>
+            <div><span>OI Shift</span><strong>{rs.R_OI_ShiftingStrike || '—'}</strong><small>{rs.R_OI_Status || '—'}</small></div>
+            <div><span>Resistance Shift</span><strong>{rs.R_ShiftingStrike || '—'}</strong></div>
           </article>
           <article className="ltp-intelligence-group support-group">
-            <h3>SUPPORT</h3>
-            <div className="ltp-intelligence-status"><span>STATUS</span><strong className={tone(rs.Support_Status)}>{rs.Support_Status || '—'}</strong></div>
-            <div><span>VOLUME SHIFT</span><strong>{rs.S_Vol_ShiftingStrike || '—'}</strong><small>{rs.S_Vol_Status || '—'}</small></div>
-            <div><span>OI SHIFT</span><strong>{rs.S_OI_ShiftingStrike || '—'}</strong><small>{rs.S_OI_Status || '—'}</small></div>
-            <div><span>SUPPORT SHIFT</span><strong>{rs.S_ShiftingStrike || '—'}</strong></div>
+            <h3>Support</h3>
+            <div className="ltp-intelligence-status"><span>Status</span><strong className={tone(rs.Support_Status)}>{rs.Support_Status || '—'}</strong></div>
+            <div><span>Volume Shift</span><strong>{rs.S_Vol_ShiftingStrike || '—'}</strong><small>{rs.S_Vol_Status || '—'}</small></div>
+            <div><span>OI Shift</span><strong>{rs.S_OI_ShiftingStrike || '—'}</strong><small>{rs.S_OI_Status || '—'}</small></div>
+            <div><span>Support Shift</span><strong>{rs.S_ShiftingStrike || '—'}</strong></div>
           </article>
         </section>
       </aside>
