@@ -3252,3 +3252,175 @@
 :root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOiChg-second *,
 :root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOiChg-second strong,
 :root[data-theme] .ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOiChg-second small { color:#2b4820 !important; }
+
+/* Market Intelligence visual refresh — shared surfaces, hierarchy and controls. */
+.ltp-option-chain {
+  padding: 14px 16px 20px;
+  background: var(--ui-bg, #101827);
+  color: var(--ui-text-strong, #f1f5fc);
+}
+.ltp-overview-row { gap: 10px; margin-bottom: 10px; }
+.ltp-section-tabs {
+  gap: 5px !important;
+  padding: 5px !important;
+  border: 1px solid var(--ui-border, #334155) !important;
+  border-radius: 10px !important;
+  background: var(--ui-surface, #172338) !important;
+}
+.ltp-section-tabs button {
+  min-height: 38px !important;
+  padding: 8px 16px !important;
+  border: 1px solid transparent !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  color: var(--ui-text, #b8c5d6) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+  transition: background .16s ease, color .16s ease, border-color .16s ease;
+}
+.ltp-section-tabs button:hover { background: var(--ui-hover, #24344a) !important; color: var(--ui-text-strong, #f1f5fc) !important; }
+.ltp-section-tabs button.active {
+  background: var(--ui-accent, #60a5fa) !important;
+  border-color: var(--ui-accent, #60a5fa) !important;
+  color: var(--ui-accent-contrast, #101827) !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,.16);
+}
+.ltp-contract-index-row {
+  gap: 8px !important;
+  margin: 0 0 12px !important;
+  padding: 10px !important;
+  border: 1px solid var(--ui-border, #334155) !important;
+  border-radius: 10px !important;
+  background: var(--ui-surface, #172338) !important;
+}
+.ltp-contract-index-row .ltp-atm-contract,
+.ltp-contract-index-row .ltp-index-shortcuts button,
+.ltp-contract-index-row .ltp-contract-controls select,
+.ltp-contract-index-row .ltp-contract-controls input {
+  border-radius: 7px !important;
+}
+.ltp-contract-index-row .ltp-index-shortcuts button {
+  border: 1px solid var(--ui-border, #334155) !important;
+  background: var(--ui-surface-raised, #1d2a3d) !important;
+  color: var(--ui-text-strong, #f1f5fc) !important;
+  font-weight: 700 !important;
+}
+.ltp-contract-index-row .ltp-index-shortcuts button.active {
+  border-color: var(--ui-accent, #60a5fa) !important;
+  background: var(--ui-accent-soft, #1c3557) !important;
+  color: var(--ui-accent, #60a5fa) !important;
+}
+.ltp-contract-index-row .ltp-contract-controls label > span {
+  color: var(--ui-muted, #94a3b8) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: .02em !important;
+}
+.ltp-contract-index-row .ltp-contract-controls select,
+.ltp-contract-index-row .ltp-contract-controls input {
+  min-height: 34px !important;
+  border: 1px solid var(--ui-border, #334155) !important;
+  background: var(--ui-surface-inset, #111c2d) !important;
+  color: var(--ui-text-strong, #f1f5fc) !important;
+  font-size: 13px !important;
+}
+.ltp-option-panel, .ltp-chart-panel {
+  overflow: hidden;
+  border: 1px solid var(--ui-border, #334155) !important;
+  border-radius: 10px !important;
+  background: var(--ui-surface, #172338) !important;
+  box-shadow: var(--ui-shadow, 0 1px 3px rgba(0,0,0,.24)) !important;
+}
+.ltp-table-scroll, .ltp-swing-table-wrap { scrollbar-color: var(--ui-border, #475569) transparent; }
+.ltp-option-table { background: var(--ui-surface, #172338) !important; }
+.ltp-option-table th {
+  padding: 10px 7px !important;
+  border-bottom: 1px solid var(--ui-border, #334155) !important;
+  background: var(--ui-table-head, #1d2a3d) !important;
+  color: var(--ui-text-strong, #f1f5fc) !important;
+  font-size: 12px !important;
+  font-weight: 750 !important;
+}
+.ltp-option-table th:nth-child(-n+4),
+.ltp-option-table th:nth-child(n+6) {
+  background: var(--ui-table-head, #1d2a3d) !important;
+  color: var(--ui-text-strong, #f1f5fc) !important;
+}
+.ltp-option-table th.ltp-strike-head {
+  background: var(--ui-accent, #60a5fa) !important;
+  color: var(--ui-accent-contrast, #101827) !important;
+}
+.ltp-option-table td {
+  padding: 7px 7px !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--ui-border, #334155) 72%, transparent) !important;
+  background: var(--ui-table-row, #172338) !important;
+  color: var(--ui-text-strong, #f1f5fc) !important;
+  font-size: 13px !important;
+}
+.ltp-option-table tbody tr:nth-child(even) td { background: var(--ui-table-row-alt, #1a273b) !important; }
+.ltp-option-table tbody tr:hover:not(.ltp-spot-marker-row) td { background: var(--ui-hover, #24344a) !important; }
+.ltp-option-table td.positive { color: var(--ui-positive, #4ade80) !important; }
+.ltp-option-table td.negative { color: var(--ui-negative, #f87171) !important; }
+.ltp-option-table td small { color: inherit !important; opacity: .9 !important; }
+.ltp-swing-panel {
+  border: 1px solid var(--ui-border, #334155) !important;
+  border-radius: 10px !important;
+  background: var(--ui-surface, #172338) !important;
+  color: var(--ui-text-strong, #f1f5fc) !important;
+  box-shadow: var(--ui-shadow, 0 1px 3px rgba(0,0,0,.24)) !important;
+}
+.ltp-swing-heading {
+  padding: 16px 18px !important;
+  border-bottom: 1px solid var(--ui-border, #334155) !important;
+  background: var(--ui-surface-raised, #1d2a3d) !important;
+}
+.ltp-swing-heading span { color: var(--ui-muted, #94a3b8) !important; letter-spacing: .04em !important; }
+.ltp-swing-heading h2 { color: var(--ui-text-strong, #f1f5fc) !important; font-size: 18px !important; }
+.ltp-swing-toolbar {
+  padding: 10px 14px !important;
+  border-bottom: 1px solid var(--ui-border, #334155) !important;
+  background: var(--ui-surface, #172338) !important;
+}
+.ltp-swing-tabs button {
+  min-height: 36px !important;
+  border-radius: 7px !important;
+  font-size: 13px !important;
+}
+.ltp-swing-table { font-size: 13px !important; }
+.ltp-swing-table thead { background: var(--ui-table-head, #1d2a3d) !important; color: var(--ui-text-strong, #f1f5fc) !important; }
+.ltp-swing-table th {
+  padding: 10px 9px !important;
+  border-bottom: 1px solid var(--ui-border, #334155) !important;
+  color: var(--ui-text-strong, #f1f5fc) !important;
+  font-size: 12px !important;
+  letter-spacing: 0 !important;
+}
+.ltp-swing-table td {
+  padding: 9px !important;
+  border-bottom: 1px solid var(--ui-border, #334155) !important;
+  color: var(--ui-text, #b8c5d6) !important;
+  font-size: 13px !important;
+}
+.ltp-swing-table tbody tr:nth-child(odd),
+.ltp-swing-table tbody tr:nth-child(even) { background: var(--ui-table-row, #172338) !important; }
+.ltp-swing-table tbody tr:nth-child(even) { background: var(--ui-table-row-alt, #1a273b) !important; }
+.ltp-swing-table tbody tr:hover { background: var(--ui-hover, #24344a) !important; }
+.ltp-swing-footnote {
+  padding: 10px 14px !important;
+  border-top: 1px solid var(--ui-border, #334155) !important;
+  color: var(--ui-muted, #94a3b8) !important;
+  font-size: 12px !important;
+  line-height: 1.5;
+}
+@media (max-width: 1200px) {
+  .ltp-overview-row { grid-template-columns: minmax(0,1fr) !important; }
+  .ltp-overview-row .ltp-section-tabs { grid-column: 1 !important; }
+  .ltp-contract-index-row { grid-template-columns: minmax(0,1fr) !important; }
+  .ltp-contract-index-row > .ltp-atm-contracts,
+  .ltp-contract-index-row > .ltp-index-shortcuts,
+  .ltp-contract-index-row > .ltp-contract-controls { grid-column: 1 !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ltp-section-tabs button { transition: none !important; }
+}
