@@ -4136,3 +4136,55 @@ select,input,textarea{
     flex: 1 1 145px !important;
   }
 }
+
+/* Trade Terminal: compact the SL / Entry / LTP / Target progress widget. */
+.trade-terminal-table .trade-progress-cell {
+  width: 290px !important;
+  min-width: 270px !important;
+  padding-top: 5px !important;
+  padding-bottom: 5px !important;
+}
+.trade-terminal-table .trade-progress {
+  min-width: 260px;
+  padding: 18px 4px 1px;
+  gap: 3px;
+}
+.trade-terminal-table .trade-progress-levels {
+  height: 22px;
+  line-height: 1.05;
+}
+.trade-terminal-table .trade-progress-level {
+  gap: 1px;
+}
+.trade-terminal-table .trade-progress-level b,
+.trade-terminal-table .trade-progress-level strong {
+  font-size: 11px;
+}
+.trade-terminal-table .trade-progress-level.ltp {
+  top: -18px;
+}
+.trade-terminal-table .trade-progress-level.ltp strong {
+  padding: 1px 4px;
+}
+.trade-terminal-table .trade-progress-track {
+  height: 7px;
+}
+.trade-terminal-table .trade-progress-label {
+  font-size: 11px;
+  line-height: 1.05;
+}
+.trade-terminal-table .trade-trail-counters {
+  min-height: 14px;
+  margin-top: 0;
+}
+.trade-terminal-table .trade-trail-counter {
+  padding: 1px 4px;
+  font-size: 10px;
+}
+@media (max-width: 1100px) {
+  .trade-terminal-table .trade-progress-cell {
+    width: 270px !important;
+    min-width: 250px !important;
+  }
+  .trade-terminal-table .trade-progress { min-width: 240px; }
+}
