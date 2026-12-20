@@ -3107,3 +3107,42 @@
 .ltp-swing-table td.ltp-swing-entry-check { min-width: 230px; max-width: 360px; white-space: normal; text-align: left !important; }
 .ltp-swing-entry-check .ltp-swing-status { margin-bottom: 4px; }
 .ltp-swing-entry-check small { display: block; color: var(--text-muted, #a9b8c9); font-size: 12px; line-height: 1.4; white-space: normal; }
+
+/* Preserve original Option Chain data-priority highlighting in the redesigned dark theme. */
+/* Ranked cells: first and second values retain their original, distinct heatmap colours. */
+.ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-callOiChg-first { background: #f5a0a8 !important; color: #351018 !important; font-weight: 900 !important; }
+.ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-callOiChg-second { background: #f9d5d9 !important; color: #54232a !important; font-weight: 850 !important; }
+.ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-callOi-first { background: #8ed0f2 !important; color: #102b40 !important; font-weight: 900 !important; }
+.ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-callOi-second { background: #cceafa !important; color: #193b50 !important; font-weight: 850 !important; }
+.ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-callVol-first { background: #fff36a !important; color: #302900 !important; font-weight: 900 !important; }
+.ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-callVol-second { background: #ffe6a1 !important; color: #453400 !important; font-weight: 850 !important; }
+.ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putVol-first { background: #a9e4dc !important; color: #103c36 !important; font-weight: 900 !important; }
+.ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putVol-second { background: #d2f1ec !important; color: #1b4943 !important; font-weight: 850 !important; }
+.ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOi-first { background: #b8d6ff !important; color: #172f55 !important; font-weight: 900 !important; }
+.ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOi-second { background: #dce9ff !important; color: #263f65 !important; font-weight: 850 !important; }
+.ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOiChg-first { background: #b9e6a2 !important; color: #1b3c12 !important; font-weight: 900 !important; }
+.ltp-option-chain .ltp-option-table tbody tr td.ltp-rank-putOiChg-second { background: #dff2d2 !important; color: #2b4820 !important; font-weight: 850 !important; }
+.ltp-option-chain .ltp-option-table tbody tr td[class*="ltp-rank-"] *,
+.ltp-option-chain .ltp-option-table tbody tr td[class*="ltp-rank-"] strong,
+.ltp-option-chain .ltp-option-table tbody tr td[class*="ltp-rank-"] small { color: inherit !important; }
+
+/* Keep the reversal signal badges visibly directional. */
+.ltp-option-chain .ltp-option-table .ltp-reversal.positive { background: #174c36 !important; color: #a8f4c5 !important; border: 1px solid #267b53 !important; }
+.ltp-option-chain .ltp-option-table .ltp-reversal.negative { background: #642e36 !important; color: #ffd0d4 !important; border: 1px solid #93434d !important; }
+
+/* Keep the spot/reference row distinct from ordinary option rows. */
+.ltp-option-chain .ltp-option-table tbody tr.ltp-spot-marker-row td {
+  background: #263b53 !important;
+  color: #f1f5fc !important;
+  border-top: 2px solid #60a5fa !important;
+  border-bottom: 2px solid #60a5fa !important;
+}
+.ltp-option-chain .ltp-option-table tbody tr.ltp-spot-marker-row td.ltp-spot-marker-cell {
+  background: #1d3552 !important;
+  color: #ffffff !important;
+}
+.ltp-option-chain .ltp-option-table tbody tr.ltp-spot-marker-row .ltp-rs-chip {
+  background: #172338 !important;
+  border-color: #425b78 !important;
+}
+
