@@ -95,10 +95,13 @@ function OptionRow({ row, spot, quotes, instruments, maxima, activeReversal, onT
   const isAtm = spot !== null && strike !== null && Math.abs(spot - strike) < 0.01;
   const rankClass = (key, value, absolute = false) => {
     const ranked = maxima.top[key] || [];
-    const rankValue = absolute ? Math.abs(value) : value;
-    if (!rankValue || !ranked.length) return '';
-    if (rankValue === ranked[0]) return ' ltp-rank-' + key + '-first';
-    if (rankValue === ranked[1]) return ' ltp-rank-' + key + '-second';
+    const rawValue = n(value);
+    if (rawValue === null || rawValue === 0 || !ranked.length) return '';
+    const rankValue = absolute ? Math.abs(rawValue) : rawValue;
+    // Provider values may arrive with harmless floating-point precision differences.
+    const matches = (candidate) => Math.abs(rankValue - candidate) <= Math.max(1e-7, Math.abs(candidate) * 1e-9);
+    if (matches(ranked[0])) return ' ltp-rank-' + key + '-first';
+    if (ranked.length > 1 && matches(ranked[1])) return ' ltp-rank-' + key + '-second';
     return '';
   };
   // Match the reference option-chain emphasis rule: values above 75% of
