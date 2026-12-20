@@ -26,8 +26,8 @@
   --ui-text-strong: #F1F5FC;
   --ui-muted: #AAB8CC;
   --ui-border: #334155;
-  --ui-accent: #3B82F6;
-  --ui-accent-contrast: #FFFFFF;
+  --ui-accent: #60A5FA;
+  --ui-accent-contrast: #101827;
   --ui-accent-soft: #1C3557;
   --ui-hover: #24344A;
   --ui-table-head: #1D2A3D;
@@ -129,7 +129,7 @@ textarea {
 .brand-mark {
   background: var(--ui-accent);
   border-color: var(--ui-accent);
-  color: #FFFFFF;
+  color: var(--ui-accent-contrast);
   box-shadow: none;
 }
 
@@ -724,7 +724,7 @@ textarea {
 :root[data-theme] .ltp-refresh {
   background: var(--ui-accent) !important;
   border-color: var(--ui-accent) !important;
-  color: #FFFFFF !important;
+  color: var(--ui-accent-contrast) !important;
 }
 
 :root[data-theme] .ltp-brand strong,
@@ -818,7 +818,7 @@ textarea {
 :root[data-theme] .ltp-option-table th.ltp-strike-head,
 :root[data-theme] .ltp-option-table tfoot td.ltp-strike-head {
   background: var(--ui-accent) !important;
-  color: #FFFFFF !important;
+  color: var(--ui-accent-contrast) !important;
 }
 
 :root[data-theme] .ltp-option-table td {
@@ -839,7 +839,7 @@ textarea {
 
 :root[data-theme] .ltp-option-table td.ltp-strike-cell {
   background: var(--ui-accent) !important;
-  color: #FFFFFF !important;
+  color: var(--ui-accent-contrast) !important;
 }
 
 :root[data-theme] .ltp-option-table .ltp-atm-row td {
@@ -849,7 +849,7 @@ textarea {
 
 :root[data-theme] .ltp-option-table .ltp-atm-row td.ltp-strike-cell {
   background: var(--ui-accent) !important;
-  color: #FFFFFF !important;
+  color: var(--ui-accent-contrast) !important;
 }
 
 :root[data-theme] .ltp-option-table td.ltp-max-cell {
@@ -900,7 +900,7 @@ textarea {
 
 :root[data-theme] .ltp-spot-marker-row td.ltp-spot-marker-cell {
   background: var(--ui-accent) !important;
-  color: #FFFFFF !important;
+  color: var(--ui-accent-contrast) !important;
 }
 
 :root[data-theme] .ltp-rs-chip {

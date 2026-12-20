@@ -1,8 +1,8 @@
 # Trading App UI Enhancement Requirements & Design Standard
 
-**Version:** 1.0  
+**Version:** 1.1  
 **Status:** Approved and mandatory for future UI work  
-**Effective date:** 11 December 2026  
+**Effective date:** 20 December 2026  
 **Repository:** `sunilraykar/TradingPlatformNext`  
 **Branch policy:** Commit directly to `main`; do not create branches, worktrees or pull requests.
 
@@ -81,11 +81,11 @@ Preserve existing workflows, data meaning, permissions, APIs and feature availab
 | Secondary text | `#B8C5D6` |
 | Muted text | `#94A3B8` |
 | Border | `#334155` |
-| Primary blue | `#3B82F6` |
+| Primary blue | `#60A5FA` |
 | Positive | `#4ADE80` |
 | Negative | `#F87171` |
 
-These values are starting tokens. Validate actual rendered foreground/background pairs and adjust any pair that fails contrast or readability.
+These values are starting tokens. The dark-theme blue uses a dark foreground (`#101827`) on blue-filled controls so the button label remains readable. Validate actual rendered foreground/background pairs and adjust any pair that fails contrast or readability.
 
 ### Semantic colour rules
 
@@ -248,7 +248,7 @@ A screen/component is complete only when applicable checks pass:
 
 This document is the default reference for all future UI changes. New screens/components must adopt the shared tokens and component standards from the beginning. Future feature work must not silently reintroduce inconsistent fonts, colours, capitalization, spacing or component styling.
 
-If a requested change conflicts with this standard, identify the conflict and obtain approval before deviating. Update this document when the design system intentionally changes and record the version/change summary. This standard does not authorize changes to trading functionality or backend systems.
+If a requested change conflicts with this standard, identify the conflict and obtain approval before deviating. Update this document when the design system intentionally changes and record the version/change summary. Version 1.1 records the contrast-validated dark-theme blue accent and its dark button foreground. This standard does not authorize changes to trading functionality or backend systems.
 
 ## 19. Repository and delivery constraints
 
