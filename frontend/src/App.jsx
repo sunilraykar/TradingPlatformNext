@@ -234,28 +234,28 @@ function PriceVwapChart({ rows, levels = [], entryStartTime = '10:00', entryEndT
       
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: '1 1 auto', minWidth: 0 }}>
       <div style={{ minWidth: '110px', padding: '0 10px', textAlign: 'center' }}>
-        <div style={{ color: 'var(--muted, #8da0bb)', fontSize: '10px' }}>Price</div>
+        <div style={{ color: 'var(--muted, #8da0bb)', fontSize: '12px' }}>Price</div>
         <strong className={'index-price-value ' + indexChangeDirection} style={{ display: 'block', marginTop: '4px', fontSize: '18px' }}>{formatHoverNumber(summaryPrice, 2)}</strong>
         {summary?.dayChangePercent != null && <strong className={indexChangeDirection} style={{ display: 'block', marginTop: '2px', fontSize: '12px' }}>{number(summary.dayChangePercent)}%{summary.dayChangeAbsolute == null ? '' : ` (${summary.dayChangeAbsolute > 0 ? '+' : ''}${number(summary.dayChangeAbsolute)})`}</strong>}
       </div>
       <div style={{ minWidth: '105px', padding: '0 10px', textAlign: 'center', borderLeft: '1px solid var(--border-color, #263449)' }}>
-        <div style={{ color: 'var(--muted, #8da0bb)', fontSize: '10px' }}>Call Strength</div>
+        <div style={{ color: 'var(--muted, #8da0bb)', fontSize: '12px' }}>Call Strength</div>
         <strong style={{ display: 'block', marginTop: '4px', fontSize: '18px', color: '#34d399' }}>{callStrength == null ? '—' : `${number(callStrength)}%`}</strong>
       </div>
       <div style={{ minWidth: '130px', padding: '0 18px', textAlign: 'center', borderLeft: '1px solid var(--border-color, #263449)' }}>
-        <div style={{ color: 'var(--muted, #8da0bb)', fontSize: '10px' }}>Put Strength</div>
+        <div style={{ color: 'var(--muted, #8da0bb)', fontSize: '12px' }}>Put Strength</div>
         <strong style={{ display: 'block', marginTop: '4px', fontSize: '18px', color: '#f87171' }}>{putStrength == null ? '—' : `${number(putStrength)}%`}</strong>
       </div>
       <div style={{ minWidth: '130px', padding: '0 18px', textAlign: 'center', borderLeft: '1px solid var(--border-color, #263449)' }}>
-        <div style={{ color: 'var(--muted, #8da0bb)', fontSize: '10px' }}>Side</div>
+        <div style={{ color: 'var(--muted, #8da0bb)', fontSize: '12px' }}>Side</div>
         <strong style={{ display: 'block', marginTop: '4px', fontSize: '18px', color: sideColor }}>{side}</strong>
       </div>
       </div>
       {(selectedContract || enterValue !== null) && <div className="chart-contract-entry" style={{ display: 'flex', alignItems: 'stretch', gap: '10px', flex: '0 1 auto', minWidth: 0, marginLeft: 'auto', padding: '7px 10px', border: '1px solid #22c55e', borderRadius: '9px', background: 'var(--panel-bg, #111b2b)' }}>
         {selectedContract && <div className="chart-selected-contract" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0, paddingRight: '12px' }}>
-          <span style={{ color: 'var(--muted, #8da0bb)', fontSize: '10px' }}>Selected Contract</span>
+          <span style={{ color: 'var(--muted, #8da0bb)', fontSize: '12px' }}>Selected Contract</span>
           <strong title={selectedContract.tradingsymbol} style={{ fontSize: '13px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{selectedContract.tradingsymbol}</strong>
-          <span style={{ color: 'var(--muted, #8da0bb)', fontSize: '10px', whiteSpace: 'nowrap' }}>ATM: {number(selectedContract.strike, 0)} · Expiry: {selectedContract.expiry || '—'}</span>
+          <span style={{ color: 'var(--muted, #8da0bb)', fontSize: '12px', whiteSpace: 'nowrap' }}>ATM: {number(selectedContract.strike, 0)} · Expiry: {selectedContract.expiry || '—'}</span>
         </div>}
         {enterValue !== null && <div className="chart-enter-card" style={{ flex: '0 0 92px', marginLeft: 0 }}><span>Enter</span><strong className={'latest-enter ' + String(enterValue || 'wait').toLowerCase()}>{enterValue || '—'}</strong></div>}
       </div>}
@@ -310,7 +310,7 @@ function PriceVwapChart({ rows, levels = [], entryStartTime = '10:00', entryEndT
       ].map(([label, value], index) => <React.Fragment key={label}>
         {index > 0 && <span aria-hidden="true" style={{ color: '#38bdf8', fontWeight: 700, fontSize: '18px' }}>→</span>}
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '3px', minWidth: '72px' }}>
-          <span style={{ color: 'var(--muted, #8da0bb)', fontSize: '10px' }}>{label}</span>
+          <span style={{ color: 'var(--muted, #8da0bb)', fontSize: '12px' }}>{label}</span>
           <strong style={{ fontSize: '12px', color: label.includes('Signal') || label === 'Enter' ? (value === 'BUY' ? '#22c55e' : value === 'SELL' ? '#f87171' : 'var(--text, #e5edf8)') : 'var(--text, #e5edf8)' }}>{value}</strong>
         </span>
       </React.Fragment>)}
