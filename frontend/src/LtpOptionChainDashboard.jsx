@@ -192,8 +192,8 @@ function SwingTradePanel({ onStockSelect, onSymbolSelect }) {
     </div>
     <div className="ltp-swing-toolbar">
       <div className="ltp-swing-tabs" role="tablist" aria-label="Swing signal direction">
-        <button type="button" role="tab" aria-selected={side === 'bullish'} className={side === 'bullish' ? 'bullish active' : 'bullish'} onClick={() => setSide('bullish')}>BULLISH <b>{payload.counts.bullish ?? payload.bullish.length}</b></button>
-        <button type="button" role="tab" aria-selected={side === 'bearish'} className={side === 'bearish' ? 'bearish active' : 'bearish'} onClick={() => setSide('bearish')}>BEARISH <b>{payload.counts.bearish ?? payload.bearish.length}</b></button>
+        <button type="button" role="tab" aria-selected={side === 'bullish'} className={side === 'bullish' ? 'bullish active' : 'bullish'} onClick={() => setSide('bullish')}>Bullish <b>{payload.counts.bullish ?? payload.bullish.length}</b></button>
+        <button type="button" role="tab" aria-selected={side === 'bearish'} className={side === 'bearish' ? 'bearish active' : 'bearish'} onClick={() => setSide('bearish')}>Bearish <b>{payload.counts.bearish ?? payload.bearish.length}</b></button>
       </div>
       <div className="ltp-swing-refresh-meta"><span>{lastUpdated ? 'Worker updated ' + lastUpdated.toLocaleTimeString('en-IN') : (loading ? 'Connecting…' : 'Waiting for worker data')}</span>{error && <strong title={error}>Worker/cache issue</strong>}</div>
     </div>
@@ -962,19 +962,19 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
         {futuresLoading && <div className="ltp-order-error">Loading selected Kite contract…</div>}
         <div className="ltp-order-reversal-price"><span>{instrumentMode === 'CASH' ? 'REVERSAL BUY PRICE' : 'UNDERLYING REVERSAL REFERENCE'}</span><strong>₹{fmt(orderDraft.reversalPrice)}</strong></div>
         <div className="ltp-order-directions">
-          <button type="button" className={orderDirection === 'BUY' ? 'active buy' : 'buy'} onClick={() => setOrderDirection('BUY')}>BUY</button>
-          <button type="button" className={orderDirection === 'SELL' ? 'active sell' : 'sell'} onClick={() => setOrderDirection('SELL')}>SELL</button>
+          <button type="button" className={orderDirection === 'BUY' ? 'active buy' : 'buy'} onClick={() => setOrderDirection('BUY')}>Buy</button>
+          <button type="button" className={orderDirection === 'SELL' ? 'active sell' : 'sell'} onClick={() => setOrderDirection('SELL')}>Sell</button>
         </div>
         <label><span>{instrumentMode === 'CASH' ? 'QUANTITY (SHARES)' : 'LOTS'}</span><input type="number" min="1" step="1" value={orderLots} onChange={(event) => setOrderLots(event.target.value)} required /></label>
-        <div className="ltp-order-quantity"><span>QUANTITY</span><strong>{(Number(orderLots) > 0 ? Number(orderLots) : 0) * Number(orderDraft.lot_size || 1)}</strong></div>
-        {instrumentMode === 'CASH' && <label><span>PRODUCT</span><select value={orderProduct} onChange={(event) => setOrderProduct(event.target.value)}><option value="CNC">CNC</option><option value="MIS">MIS</option></select></label>}
+        <div className="ltp-order-quantity"><span>Quantity</span><strong>{(Number(orderLots) > 0 ? Number(orderLots) : 0) * Number(orderDraft.lot_size || 1)}</strong></div>
+        {instrumentMode === 'CASH' && <label><span>Product</span><select value={orderProduct} onChange={(event) => setOrderProduct(event.target.value)}><option value="CNC">CNC</option><option value="MIS">MIS</option></select></label>}
         <div className="ltp-order-directions ltp-order-types">
           {['MARKET', 'LIMIT', 'GTT'].map((type) => <button key={type} type="button" className={orderType === type ? 'active' : ''} onClick={() => setOrderType(type)}>{type}</button>)}
         </div>
         {orderType === 'LIMIT' && <label><span>LIMIT PRICE (₹)</span><input type="number" value={orderPrice} onChange={(event) => setOrderPrice(event.target.value)} onBlur={() => { const rounded = floorToTick(orderPrice, n((instrumentMode === 'CASH' ? null : (orderDraft.optionContract || orderDraft.futuresContract)?.tick_size)) || 0.05); if (rounded !== null) setOrderPrice(String(rounded)); }} required /></label>}
         {orderType === 'GTT' && <><label><span>TRIGGER PRICE (₹)</span><input type="number" value={orderTriggerPrice} onChange={(event) => { setOrderTriggerPrice(event.target.value); setOrderPrice(event.target.value); }} onBlur={() => { const rounded = floorToTick(orderTriggerPrice, n((instrumentMode === 'CASH' ? null : (orderDraft.optionContract || orderDraft.futuresContract)?.tick_size)) || 0.05); if (rounded !== null) { setOrderTriggerPrice(String(rounded)); setOrderPrice(String(rounded)); } }} required /></label><label><span>ORDER PRICE (₹)</span><input type="number" value={orderPrice} onChange={(event) => { setOrderPrice(event.target.value); setOrderTriggerPrice(event.target.value); }} onBlur={() => { const rounded = floorToTick(orderPrice, n((instrumentMode === 'CASH' ? null : (orderDraft.optionContract || orderDraft.futuresContract)?.tick_size)) || 0.05); if (rounded !== null) { setOrderPrice(String(rounded)); setOrderTriggerPrice(String(rounded)); } }} required /></label></>}
         {orderError && <div className="ltp-order-error">{orderError}</div>}
-        <div className="ltp-order-actions"><button type="button" onClick={() => setOrderDraft(null)} disabled={orderSaving}>CANCEL</button><button type="submit" disabled={orderSaving}>{orderSaving ? 'SUBMITTING…' : 'PLACE ORDER'}</button></div>
+        <div className="ltp-order-actions"><button type="button" onClick={() => setOrderDraft(null)} disabled={orderSaving}>Cancel</button><button type="submit" disabled={orderSaving}>{orderSaving ? 'SUBMITTING…' : 'PLACE ORDER'}</button></div>
         <div className="ltp-order-mode">TRADING MODE: {executionMode} · {executionMode === 'PAPER' ? 'NO BROKER ORDER' : 'KITE ORDER'}</div>
       </form>
     </div>}

@@ -107,7 +107,7 @@
 .kite-data-subtitle{margin-top:7px;color:var(--muted);font-size:11px}
 .kite-data-scroll{max-height:calc(100vh - 300px);min-height:180px}
 .kite-data-table{min-width:900px}
-.kite-data-table th{text-transform:capitalize}
+.kite-data-table th{text-transform:none}
 .kite-data-table td{max-width:320px;overflow-wrap:anywhere;white-space:normal}
 .kite-data-empty{padding:35.2px 16px;text-align:center;color:var(--muted);font-size:12px}
 .kite-error{display:flex;flex-direction:column;gap:6px;padding:11.2px 12.8px;margin:0 16px 14px;background:#3a2025;border:1px solid #754049;border-radius:9px;color:#e8c9ce;font-size:12px}
@@ -381,7 +381,7 @@
 .selected-contract-panel{margin:0 0 14px;padding:12.8px 14.4px}
 .selected-contract-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .selected-contract-heading h2{margin:4px 0 0;font-size:15px}
-.contract-status{display:inline-flex;align-items:center;border-radius:6px;padding:4px 7.2px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.contract-status{display:inline-flex;align-items:center;border-radius:6px;padding:4px 7.2px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform: none}
 .contract-status.ready{color:var(--positive,#38d9a9);background:rgba(56,217,169,.1);border:1px solid rgba(56,217,169,.24)}
 .contract-status.waiting{color:var(--muted);background:rgba(148,163,184,.08);border:1px solid var(--line)}
 .selected-contract-main{display:grid;grid-template-columns:minmax(190px,1.8fr) repeat(4,minmax(90px,1fr));gap:10px}

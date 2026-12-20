@@ -1072,3 +1072,11 @@ textarea {
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* Keep table headings and status labels in normal readable case. */
+:root[data-theme] .kite-data-table th,
+:root[data-theme] .contract-status {
+  text-transform: none;
+  letter-spacing: 0;
+}
