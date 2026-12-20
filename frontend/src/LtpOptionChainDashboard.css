@@ -3424,3 +3424,10 @@
 @media (prefers-reduced-motion: reduce) {
   .ltp-section-tabs button { transition: none !important; }
 }
+
+/* Option-chain secondary percentage figures: visually subordinate to primary values. */
+.ltp-option-chain .ltp-option-table tbody td:not(.ltp-strike-cell) > small {
+  font-size: 12px !important;
+  line-height: 1.05 !important;
+  font-weight: 500 !important;
+}
