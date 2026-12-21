@@ -55,6 +55,7 @@ function PnlCalendar({ api }) {
     }
     let active = true;
     setTradesLoading(true);
+    setSelectedTrades([]);
     setTradesError('');
     api('/trades/pnl/calendar/' + encodeURIComponent(selectedDate) + '/trades')
       .then((result) => { if (active) setSelectedTrades(Array.isArray(result.trades) ? result.trades : []); })
@@ -198,7 +199,7 @@ function PnlCalendar({ api }) {
         <div className="pnl-selected-trades-heading"><strong>Closed trades · {selectedDate}</strong><span>{tradesLoading ? 'Loading…' : `${selectedTrades.length} trades`}</span></div>
         {tradesError && <div className="pnl-error" role="alert">{tradesError}</div>}
         {!tradesLoading && !tradesError && !selectedTrades.length && <div className="pnl-calendar-empty">No closed Trading Terminal trades found for this date.</div>}
-        {selectedTrades.length > 0 && <div className="pnl-trades-table-wrap"><table className="pnl-trades-table">
+        {!tradesLoading && selectedTrades.length > 0 && <div className="pnl-trades-table-wrap"><table className="pnl-trades-table">
           <thead><tr><th>Mode</th><th>Instrument</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Strategy / Source</th><th>Exit reason</th><th>Gross P&amp;L</th></tr></thead>
           <tbody>{selectedTrades.map((trade, index) => <tr key={trade.trade_id || index}>
             <td><span className="pnl-trade-mode">{trade.execution_mode}</span></td>
