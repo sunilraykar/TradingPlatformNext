@@ -187,9 +187,9 @@ def get_kite_pnl_calendar(year: int = Query(ge=2000, le=2100)) -> dict[str, Any]
     account_id = None
     try:
         account_id = capture_today_pnl()
-    except Exception:
+    except (ValueError, KiteProviderError):
         # Historical calendar data remains readable during a transient Kite outage.
-        pass
+        account_id = None
     return get_pnl_calendar(year, account_id or latest_account_id())
 
 
