@@ -2053,7 +2053,7 @@ export default function App({ user = null, onSignOut }) {
     const next = {
       applicationTab: route.applicationTab || 'autotrender',
       autotrenderView: route.autotrenderView === 'historical' ? 'historical' : 'live',
-      kiteTab: ['Dashboard', 'Option Chain', 'Orders', 'Positions', 'Holdings'].includes(route.kiteTab) ? route.kiteTab : 'Dashboard',
+      kiteTab: ['Dashboard', 'Option Chain', 'Orders', 'Positions', 'Holdings', 'Accumulation'].includes(route.kiteTab) ? route.kiteTab : 'Dashboard',
       selectedOptionChainSymbol: route.selectedOptionChainSymbol || 'NIFTY',
       index: DEFAULT_INDICES.includes(route.index) ? route.index : 'NIFTY',
       showAllIndices: route.showAllIndices !== false,
@@ -2655,7 +2655,6 @@ export default function App({ user = null, onSignOut }) {
         <button type="button" className={applicationTab === 'autotrender' ? 'active' : ''} onClick={() => navigateApp({ applicationTab: 'autotrender' })}>AutoTrender</button>
         <button type="button" className={applicationTab === 'option-chain' ? 'active' : ''} onClick={() => navigateApp({ applicationTab: 'option-chain' })}>Market Intelligence</button>
         <button type="button" className={applicationTab === 'kite' ? 'active' : ''} onClick={() => navigateApp({ applicationTab: 'kite' })}>Kite</button>
-        <button type="button" className={applicationTab === 'accumulation' ? 'active' : ''} onClick={() => navigateApp({ applicationTab: 'accumulation' })}>Accumulation</button>
         <button type="button" className={applicationTab === 'pnl-calendar' ? 'active' : ''} onClick={() => navigateApp({ applicationTab: 'pnl-calendar' })}>P&amp;L Calendar</button>
         {user?.role !== 'VIEWER' && <button type="button" className={applicationTab === 'trades' ? 'active' : ''} onClick={() => navigateApp({ applicationTab: 'trades' })}>Trade Terminal</button>}
         {user?.role === 'SUPER_ADMIN' && <button type="button" className={applicationTab === 'settings' ? 'active' : ''} onClick={() => navigateApp({ applicationTab: 'settings' })}>Settings</button>}
@@ -2688,7 +2687,7 @@ export default function App({ user = null, onSignOut }) {
         <button type="button" className="button primary" onClick={reconnectKite} disabled={kiteReconnecting || kiteResetting}>{kiteReconnecting ? 'Waiting for Kite login…' : 'Login with Kite'}</button>
       </div>}
 
-      {applicationTab === 'pnl-calendar' ? <PnlCalendar api={api} /> : applicationTab === 'accumulation' ? <SwingAccumulation api={api} /> : applicationTab === 'settings' ? <SettingsPanel /> : applicationTab === 'trades' ? <TradeTerminal onUnderlyingSelect={openAutoTrenderUnderlying} onOpenOptionChain={openTradeOptionChain} /> : applicationTab === 'option-chain' ? <LtpOptionChainDashboard initialSymbol={selectedOptionChainSymbol} /> : applicationTab === 'autotrender' ? (autotrenderView === 'historical' ? <AutoTrenderHistoricalData autotrenderView={autotrenderView} navigateApp={navigateApp} mins={mins} autotrendSettings={autotrendSettings} /> : <>
+      {applicationTab === 'pnl-calendar' ? <PnlCalendar api={api} /> : applicationTab === 'settings' ? <SettingsPanel /> : applicationTab === 'trades' ? <TradeTerminal onUnderlyingSelect={openAutoTrenderUnderlying} onOpenOptionChain={openTradeOptionChain} /> : applicationTab === 'option-chain' ? <LtpOptionChainDashboard initialSymbol={selectedOptionChainSymbol} /> : applicationTab === 'autotrender' ? (autotrenderView === 'historical' ? <AutoTrenderHistoricalData autotrenderView={autotrenderView} navigateApp={navigateApp} mins={mins} autotrendSettings={autotrendSettings} /> : <>
       <section className="control-panel">
         <div className="index-switch" aria-label="Select index">
           <button type="button" className={showAllIndices ? 'selected' : ''} onClick={() => navigateApp({ showAllIndices: true })}>Dashboard</button>
@@ -2753,11 +2752,11 @@ export default function App({ user = null, onSignOut }) {
       </>}
       </>) : <>
                 <nav className="kite-tabs" aria-label="Kite sections">
-          {['Dashboard', 'Option Chain', 'Orders', 'Positions', 'Holdings'].map((tab) =>
+          {['Dashboard', 'Option Chain', 'Orders', 'Positions', 'Holdings', 'Accumulation'].map((tab) =>
             <button key={tab} type="button" className={kiteTab === tab ? 'active' : ''} onClick={() => navigateApp({ kiteTab: tab })}>{tab}</button>
           )}
         </nav>
-        <section className={`kite-data-panel panel ${kiteTab === 'Dashboard' ? 'kite-dashboard-panel' : ''}`}>
+        {kiteTab === 'Accumulation' ? <SwingAccumulation api={api} /> : <section className={`kite-data-panel panel ${kiteTab === 'Dashboard' ? 'kite-dashboard-panel' : ''}`}>
           <div className="panel-header kite-panel-header">
             <div>{kiteTab === 'Dashboard' ? <h2>Dashboard</h2> : kiteTab === 'Holdings' ? <div className="holdings-title-line"><h2>Holdings</h2><span>{(kiteData?.rows || []).length} holdings</span></div> : <><div className="eyebrow">KITE TRADING / {kiteTab.toUpperCase()}</div><h2>{kiteData?.title || kiteTab}</h2><div className="kite-data-subtitle">{kiteData?.subtitle || 'Fetching data from Kite API…'}</div></>}</div>
             {kiteTab !== 'Dashboard' && kiteTab !== 'Holdings' && <button className="button secondary" onClick={loadKiteTab} disabled={kiteLoading}>{kiteLoading ? 'Loading…' : '↻ Refresh data'}</button>}
@@ -2991,7 +2990,7 @@ export default function App({ user = null, onSignOut }) {
           {kiteTab !== 'Dashboard' && kiteTab !== 'Holdings' && (kiteLoading && !kiteData ? <div className="kite-data-empty">Loading {kiteTab.toLowerCase()}…</div> : <KiteDataTable rows={kiteData?.rows || []} positionsMode={kiteTab === 'Positions'} emptyText={kiteError ? 'Data unavailable until the Kite API request succeeds.' : 'No records returned by Kite.'} />)}
           {kiteTab === 'Holdings' && (!Array.isArray(kiteData?.rows) || kiteData.rows.length === 0) && (kiteLoading && !kiteData ? <div className="kite-data-empty">Loading holdings…</div> : <KiteDataTable rows={[]} emptyText={kiteError ? 'Data unavailable until the Kite API request succeeds.' : 'No holdings returned by Kite.'} />)}
           <div className="panel-footer">{kiteTab === 'Option Chain' ? 'Option-chain quotes refresh every 3 seconds. Quote freshness is based on the time the backend received the Kite tick; stale or missing values are identified in the panel subtitle.' : kiteTab === "Holdings" ? "Place BUY/SELL orders directly from your holdings." : ""}</div>
-        </section>
+        </section>}
       </>}
     </main>
   );
