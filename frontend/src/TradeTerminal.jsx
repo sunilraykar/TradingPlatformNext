@@ -220,6 +220,7 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
   const [closeOrderType, setCloseOrderType] = useState('MARKET');
   const [closeLimitPrice, setCloseLimitPrice] = useState('');
   const [symbolQuery, setSymbolQuery] = useState('');
+  const [terminalSearch, setTerminalSearch] = useState('');
   const [symbolExchange, setSymbolExchange] = useState('ALL');
   const [symbolType, setSymbolType] = useState('ALL');
   const [instrumentOptions, setInstrumentOptions] = useState([]);
@@ -425,6 +426,9 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
       return (mode === 'ALL' || trade.execution_mode === mode) && statusMatches && dateMatches;
     });
   const tradesMatchingOtherFilters = tradesMatchingBaseFilters.filter((trade) => {
+    const query = terminalSearch.trim().toUpperCase();
+    const searchText = [trade.underlying, trade.instrument_symbol, trade.source, trade.strategy, trade.trailing_strategy].filter(Boolean).join(' ').toUpperCase();
+    if (query && !searchText.includes(query)) return false;
     if (pnlFilter === 'ALL') return true;
     const pnl = calculateTradePnl(trade);
     if (pnl === null || pnl === undefined || !Number.isFinite(Number(pnl))) return false;
@@ -823,6 +827,7 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
       <div className="trade-filter-group"><span className="trade-filter-label">Mode</span><div className="trade-filter-buttons">{[['ALL','All'],['PAPER','Paper'],['LIVE','Live']].map(([value,label]) => <button key={value} type="button" className={mode === value ? 'trade-filter-button active' : 'trade-filter-button'} onClick={() => setMode(value)}>{label}</button>)}</div></div>
       <div className="trade-filter-group"><span className="trade-filter-label">Status</span><div className="trade-filter-buttons">{[['ALL','All'],['OPEN','Open'],['CLOSED','Closed'],['CANCELLED','Cancelled']].map(([value,label]) => <button key={value} type="button" className={status === value ? 'trade-filter-button active' : 'trade-filter-button'} onClick={() => setStatus(value)}>{label}</button>)}</div></div>
       <div className="trade-filter-group"><span className="trade-filter-label">P&amp;L</span><div className="trade-filter-buttons">{[['ALL','All'],['PROFITABLE','Profitable'],['LOSS','Loss-making']].map(([value,label]) => <button key={value} type="button" className={pnlFilter === value ? 'trade-filter-button active' : 'trade-filter-button'} onClick={() => setPnlFilter(value)}>{label}</button>)}</div></div>
+      <label className="trade-terminal-search"><span className="trade-filter-label">Search</span><input type="search" value={terminalSearch} onChange={(event) => setTerminalSearch(event.target.value)} placeholder="Search symbol or strategy…" /></label>
 
       
     </div>
