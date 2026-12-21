@@ -49,6 +49,7 @@ from app.services import (
     paper_option_market_close,
     system_alerts,
     swing_trade_worker,
+    active_trade_monitor,
     swing_cash_oi_worker,
     swing_futures_oi_worker,
     telegram_dispatcher,
@@ -210,6 +211,7 @@ async def lifespan(application: FastAPI):
     )
     idaddy_blast_refresh_task = asyncio.create_task(run_idaddy_blast_refresh_scheduler())
     swing_trade_worker_task = asyncio.create_task(swing_trade_worker.run_swing_trade_worker())
+    active_trade_monitor_task = asyncio.create_task(active_trade_monitor.run_scheduler())
     swing_cash_oi_task = asyncio.create_task(swing_cash_oi_worker.run_scheduler())
     swing_futures_oi_task = asyncio.create_task(swing_futures_oi_worker.run_scheduler())
     try:
@@ -222,6 +224,7 @@ async def lifespan(application: FastAPI):
             autotrender_snapshot_task, telegram_dispatch_task,
             notification_schedule_task, kite_trade_notification_task, portfolio_snapshot_task,
             apiplatform_symbol_master_task, idaddy_blast_refresh_task, swing_trade_worker_task,
+            active_trade_monitor_task,
             swing_cash_oi_task, swing_futures_oi_task,
         )
         for task in tasks:
