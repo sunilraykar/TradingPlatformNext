@@ -3647,3 +3647,118 @@
 @media (max-width: 760px) {
   .ltp-chart-panel .ltp-intelligence-groups { grid-template-columns: 1fr !important; }
 }
+
+
+/* Clearer hierarchy for the selected-symbol Kite holding card. */
+.ltp-chart-panel .ltp-intelligence-group.holdings-group {
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  padding:7px;
+  background:linear-gradient(160deg,#26384a 0%,#1b2938 100%);
+  border-color:#48627e;
+}
+.ltp-chart-panel .ltp-intelligence-group.holdings-group h3 {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-height:23px;
+  margin-bottom:1px;
+  background:#234b91!important;
+  font-size:11px;
+  letter-spacing:.45px;
+}
+.ltp-holdings-value {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+  padding:8px 5px 7px;
+  border:1px solid rgba(105,165,255,.28);
+  border-radius:5px;
+  background:rgba(20,39,63,.88);
+}
+.ltp-holdings-value span {
+  color:#a9c6e7;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.55px;
+  text-transform:uppercase;
+}
+.ltp-holdings-value strong {
+  color:#fff;
+  font-size:clamp(16px,1.35vw,21px);
+  line-height:1.2;
+  font-weight:900;
+  font-variant-numeric:tabular-nums;
+}
+.ltp-holdings-metrics {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:5px;
+}
+.ltp-chart-panel .ltp-intelligence-group.holdings-group .ltp-holdings-metrics>div {
+  min-width:0;
+  min-height:43px;
+  padding:5px 4px;
+  gap:3px;
+  border:1px solid rgba(151,174,199,.1);
+  background:rgba(15,25,37,.62);
+}
+.ltp-holdings-metrics span {
+  color:#aebed0!important;
+  font-size:9px!important;
+  font-weight:750!important;
+  letter-spacing:.35px;
+  text-transform:uppercase;
+}
+.ltp-holdings-metrics strong {
+  color:#f4f7fb!important;
+  font-size:11px!important;
+  font-weight:850!important;
+  font-variant-numeric:tabular-nums;
+}
+.ltp-chart-panel .ltp-intelligence-group.holdings-group .ltp-holdings-pnl {
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-items:center;
+  gap:2px 6px;
+  padding:7px 8px;
+  border:1px solid rgba(91,211,151,.2);
+  background:rgba(18,54,44,.55);
+}
+.ltp-chart-panel .ltp-intelligence-group.holdings-group .ltp-holdings-pnl>span {
+  grid-column:1/-1;
+  color:#b5d8c5;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.45px;
+  text-align:center;
+  text-transform:uppercase;
+}
+.ltp-chart-panel .ltp-intelligence-group.holdings-group .ltp-holdings-pnl strong {
+  justify-self:end;
+  color:#75f0aa!important;
+  font-size:13px;
+  font-weight:900;
+  font-variant-numeric:tabular-nums;
+}
+.ltp-chart-panel .ltp-intelligence-group.holdings-group .ltp-holdings-pnl strong.negative,
+.ltp-chart-panel .ltp-intelligence-group.holdings-group .ltp-holdings-pnl small.negative {
+  color:#ff9299!important;
+}
+.ltp-chart-panel .ltp-intelligence-group.holdings-group .ltp-holdings-pnl small {
+  justify-self:start;
+  color:#75f0aa;
+  font-size:11px;
+  font-weight:850;
+}
+.ltp-chart-panel .ltp-intelligence-group.holdings-group .ltp-holdings-message,
+.ltp-chart-panel .ltp-intelligence-group.holdings-group .ltp-holdings-error {
+  padding:12px 5px;
+  text-align:center;
+}
+@media(max-width:760px) {
+  .ltp-holdings-value strong { font-size:19px; }
+}
