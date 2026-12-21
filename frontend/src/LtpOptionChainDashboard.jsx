@@ -963,10 +963,14 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
             <table className="ltp-symbol-trades-table">
               <thead><tr>{['Mode', 'Instrument', 'Side', 'Qty', 'Entry', 'LTP', 'P&L (Unrealised)', 'Strategy / Source', 'Open Time'].map((label) => <th key={label}>{label}</th>)}</tr></thead>
               <tbody>{openTrades.map((trade) => {
-                const pnl = trade.unrealized_pnl ?? trade.unrealizedPnL;
+                const entry = n(trade.average_entry_price ?? trade.entry_price);
+                const ltp = n(trade.last_price ?? trade.ltp ?? trade.current_price);
+                const quantity = n(trade.quantity);
+                const priceDifference = entry !== null && ltp !== null ? ltp - entry : null;
+                const pnl = priceDifference === null || quantity === null ? null : (String(trade.direction || 'BUY').toUpperCase() === 'SELL' ? -priceDifference : priceDifference) * quantity;
                 return <tr key={trade.trade_id}>
                   <td>{mode(trade)}</td><td className="instrument">{instrument(trade)}</td><td>{side(trade)}</td>
-                  <td>{trade.open_quantity ?? trade.quantity ?? '—'}</td><td>{money(trade.entry_price)}</td>
+                  <td>{trade.quantity ?? '—'}</td><td>{money(trade.average_entry_price ?? trade.entry_price)}</td>
                   <td>{money(trade.last_price ?? trade.ltp ?? trade.current_price)}</td>
                   <td className={`ltp-trade-pnl ${pnlClass(pnl)}`}>{money(pnl)}</td>
                   <td>{trade.strategy || trade.source || '—'}</td><td>{dateTime(trade.created_at)}</td>
