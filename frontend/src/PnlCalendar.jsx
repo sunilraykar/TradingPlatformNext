@@ -117,7 +117,7 @@ function PnlCalendar({ api }) {
 
   return <main className="pnl-calendar-page pnl-calendar-compact">
     <style>{`
-      .pnl-calendar-compact .pnl-month-calendar{width:min(100%,820px);margin:0 auto;gap:3px;padding:9px 10px}
+      .pnl-calendar-compact .pnl-month-calendar{width:min(100%,820px);height:auto;min-height:0;margin:0 auto;display:grid;grid-template-rows:20px repeat(6,49px);grid-auto-rows:49px;align-content:start;align-items:stretch;gap:3px;padding:9px 10px;box-sizing:border-box}
       .pnl-calendar-compact .pnl-day-cell{min-height:49px;height:49px;padding:5px 7px;gap:2px}
       .pnl-calendar-compact .pnl-year-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:10px}
       .pnl-calendar-compact .pnl-year-month{min-width:0;padding:8px}
