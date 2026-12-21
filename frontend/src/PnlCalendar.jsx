@@ -151,6 +151,11 @@ function PnlCalendar({ api }) {
       .pnl-calendar-compact .pnl-quarter-day.loss{background:#f8dede;color:#7f1d1d}
       .pnl-calendar-compact .pnl-quarter-day.selected{outline:2px solid var(--ui-accent,#4b9bff);outline-offset:1px}
       .pnl-calendar-compact .pnl-quarter-day.today{font-weight:800;text-decoration:underline}
+      .pnl-calendar-compact .pnl-quarter-legend{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0 2px;padding:7px 2px;color:var(--muted,#94a3b8);font-size:11px}
+      .pnl-calendar-compact .pnl-quarter-legend-swatch{display:inline-block;width:13px;height:13px;border:1px solid rgba(148,163,184,.25);border-radius:3px;background:rgba(100,116,139,.10)}
+      .pnl-calendar-compact .pnl-quarter-legend-swatch.profit{background:#c8ead7}
+      .pnl-calendar-compact .pnl-quarter-legend-swatch.loss{background:#f8dede}
+
       .pnl-calendar-compact .pnl-year-month{min-width:0;padding:8px}
       .pnl-calendar-compact .pnl-year-month-head{gap:4px;align-items:flex-start;flex-direction:column}
       .pnl-calendar-compact .pnl-mini-calendar{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:6px 0}
@@ -248,6 +253,11 @@ function PnlCalendar({ api }) {
                   <small>{item.rows.length} trading days</small>
                 </section>;
               })}
+            </div>
+            <div className="pnl-quarter-legend" aria-label="Calendar legend">
+              <span className="pnl-quarter-legend-swatch profit" /> <span>Profit</span>
+              <span className="pnl-quarter-legend-swatch loss" /> <span>Loss</span>
+              <span className="pnl-quarter-legend-swatch" /> <span>No realised P&amp;L</span>
             </div>
           </>;
         })()}
