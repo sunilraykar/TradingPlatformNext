@@ -1,7 +1,5 @@
 from unittest.mock import Mock
 
-import pytest
-
 from app.services import swing_accumulation
 
 
