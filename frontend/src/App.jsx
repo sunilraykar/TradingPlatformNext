@@ -2356,7 +2356,7 @@ export default function App({ user = null, onSignOut }) {
   }, [applicationTab, kiteTab, kiteData?.rows]);
 
   const loadKiteTab = useCallback(async () => {
-    if (applicationTab !== 'kite' || kiteRefreshInFlight.current) return;
+    if (applicationTab !== 'kite' || kiteTab === 'Accumulation' || kiteRefreshInFlight.current) return;
     kiteRefreshInFlight.current = true;
     setKiteLoading(true); setKiteError('');
     try {
