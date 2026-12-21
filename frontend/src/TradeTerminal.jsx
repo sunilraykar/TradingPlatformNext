@@ -347,11 +347,6 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
     if (sourceText.includes('SWING')) return 'SWING';
     return 'MANUAL_KITE';
   };
-  const strategyCounts = trades.reduce((counts, trade) => {
-    counts.ALL += 1;
-    counts[getTradeStrategyGroup(trade)] += 1;
-    return counts;
-  }, { ALL: 0, AUTOTRENDER: 0, SWING: 0, MANUAL_KITE: 0 });
   const indiaDateKey = (value) => {
     const date = value instanceof Date ? value : new Date(value);
     if (!Number.isFinite(date.getTime())) return '';
@@ -434,6 +429,13 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
     if (pnl === null || pnl === undefined || !Number.isFinite(Number(pnl))) return false;
     return pnlFilter === 'PROFITABLE' ? Number(pnl) > 0 : Number(pnl) < 0;
   });
+  // Strategy tab counts must reflect the same date/mode/status/P&L/search
+  // filters as the table, before applying the selected strategy tab itself.
+  const strategyCounts = tradesMatchingOtherFilters.reduce((counts, trade) => {
+    counts.ALL += 1;
+    counts[getTradeStrategyGroup(trade)] += 1;
+    return counts;
+  }, { ALL: 0, AUTOTRENDER: 0, SWING: 0, MANUAL_KITE: 0 });
   const visibleTrades = tradesMatchingOtherFilters.filter((trade) => strategyTab === 'ALL' || getTradeStrategyGroup(trade) === strategyTab);
   const showAutoTrenderSnapshotColumns = columnPreset === 'AutoTrender';
 
