@@ -430,7 +430,10 @@ def create_trade(payload: dict[str, Any]) -> dict[str, Any]:
         raise RuntimeError("Unable to read Target & Stop Loss Strategy from Settings; trade was not created")
     with _lock:
         for existing in _cache.values():
-            if existing.get("idempotency_key") == idempotency_key:
+            if (
+                existing.get("idempotency_key") == idempotency_key
+                and _is_active(existing)
+            ):
                 return dict(existing)
     now = _now()
     source = str(payload.get("source") or "MANUAL").strip().upper()
@@ -440,7 +443,7 @@ def create_trade(payload: dict[str, Any]) -> dict[str, Any]:
 
     trade = {
         **payload,
-        "trade_id": str(uuid.uuid5(uuid.NAMESPACE_URL, "trading-platform-next:trade:" + idempotency_key)),
+        "trade_id": str(uuid.uuid4()),
         "idempotency_key": idempotency_key,
         "execution_mode": mode,
         "source": source,
