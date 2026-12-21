@@ -14,7 +14,7 @@ function PnlCalendar({ api }) {
   const today = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth());
-  const [view, setView] = useState('month');
+  const [view, setView] = useState('quarter');
   const [quarterIndex, setQuarterIndex] = useState(Math.floor(today.getMonth() / 3));
   const [daily, setDaily] = useState([]);
   const [missingPnlTrades, setMissingPnlTrades] = useState(0);
