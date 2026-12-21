@@ -308,8 +308,31 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
   const [orderPrice, setOrderPrice] = useState('');
   const [orderTriggerPrice, setOrderTriggerPrice] = useState('');
   const [executionMode, setExecutionMode] = useState('PAPER');
+  const [symbolTrades, setSymbolTrades] = useState([]);
+  const [symbolTradesLoading, setSymbolTradesLoading] = useState(false);
+  const [symbolTradesError, setSymbolTradesError] = useState('');
+  const [symbolTradesTab, setSymbolTradesTab] = useState('OPEN');
   const [activeReversal, setActiveReversal] = useState(null);
   const reversalPopupTimer = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadSymbolTrades = async () => {
+      try {
+        setSymbolTradesLoading(true);
+        setSymbolTradesError('');
+        const payload = await request('/trades?underlying=' + encodeURIComponent(symbol));
+        if (active) setSymbolTrades(Array.isArray(payload.trades) ? payload.trades : []);
+      } catch (error) {
+        if (active) setSymbolTradesError(error.message || 'Unable to load terminal trades.');
+      } finally {
+        if (active) setSymbolTradesLoading(false);
+      }
+    };
+    loadSymbolTrades();
+    const timer = window.setInterval(loadSymbolTrades, 10000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [symbol]);
 
   const openSymbolOptionChain = (nextSymbol) => {
     if (!nextSymbol) return;
@@ -905,6 +928,49 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
           </article>
         </section>
       </aside>
+    </section>
+    <section className="ltp-symbol-trades" aria-label={`Trading Terminal trades for ${symbol}`} style={{ marginTop: 10, padding: '10px 12px', border: '1px solid var(--border-color, #263449)', borderRadius: 8, background: 'var(--panel-bg, #111b2b)', color: 'var(--text, #e5edf8)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 9 }}>
+          <strong style={{ fontSize: 13 }}>Symbol Trade History</strong>
+          <span style={{ color: 'var(--muted, #8da0bb)', fontSize: 11 }}>{symbol} · Trading Terminal</span>
+          <span style={{ color: 'var(--muted, #8da0bb)', fontSize: 10 }}>Auto refresh 10s</span>
+        </div>
+        <div style={{ display: 'flex', gap: 5 }}>
+          {['OPEN', 'CLOSED'].map((tab) => {
+            const count = symbolTrades.filter((trade) => String(trade.status || 'OPEN').toUpperCase() === tab).length;
+            return <button key={tab} type="button" onClick={() => setSymbolTradesTab(tab)} style={{ padding: '4px 11px', borderRadius: 5, border: '1px solid var(--border-color, #34445a)', background: symbolTradesTab === tab ? '#2563eb' : 'transparent', color: '#fff', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>{tab === 'OPEN' ? 'Open' : 'Closed'} ({count})</button>;
+          })}
+        </div>
+      </div>
+      {symbolTradesError && <div style={{ color: '#f87171', fontSize: 11, padding: '6px 0' }}>{symbolTradesError}</div>}
+      {symbolTradesLoading && !symbolTrades.length && <div style={{ color: 'var(--muted, #8da0bb)', fontSize: 11, padding: 8 }}>Loading {symbol} trades…</div>}
+      {!symbolTradesError && !symbolTradesLoading && !symbolTrades.length && <div style={{ color: 'var(--muted, #8da0bb)', fontSize: 11, padding: 8 }}>No Trading Terminal trades found for {symbol}.</div>}
+      {(() => {
+        const visibleTrades = symbolTrades.filter((trade) => String(trade.status || 'OPEN').toUpperCase() === symbolTradesTab);
+        const money = (value) => value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? '—' : Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const dateTime = (value) => value ? new Date(value).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+        return visibleTrades.length ? <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11, whiteSpace: 'nowrap' }}>
+            <thead><tr>{['Instrument', 'Side', 'Qty', 'Entry', 'Exit / LTP', 'Realised P&L', 'Mode', 'Strategy', 'Updated'].map((label) => <th key={label} style={{ textAlign: 'left', padding: '6px 8px', color: 'var(--muted, #8da0bb)', borderBottom: '1px solid var(--border-color, #34445a)', fontWeight: 700 }}>{label}</th>)}</tr></thead>
+            <tbody>{visibleTrades.map((trade) => {
+              const pnl = trade.net_realized_pnl ?? trade.gross_realized_pnl ?? trade.realized_pnl;
+              const positive = Number(pnl) >= 0;
+              return <tr key={trade.trade_id}>
+                <td style={{ padding: '7px 8px', fontWeight: 700 }}>{trade.instrument_symbol || trade.tradingsymbol || trade.symbol || trade.underlying || '—'}</td>
+                <td style={{ padding: '7px 8px', color: String(trade.direction || trade.transaction_type || '').toUpperCase() === 'BUY' ? '#34d399' : '#f87171' }}>{trade.direction || trade.transaction_type || '—'}</td>
+                <td style={{ padding: '7px 8px' }}>{trade.quantity ?? trade.open_quantity ?? '—'}</td>
+                <td style={{ padding: '7px 8px' }}>{money(trade.entry_price ?? trade.average_price)}</td>
+                <td style={{ padding: '7px 8px' }}>{money(trade.exit_price ?? trade.last_price ?? trade.ltp)}</td>
+                <td style={{ padding: '7px 8px', color: pnl === null || pnl === undefined ? 'var(--muted, #8da0bb)' : positive ? '#34d399' : '#f87171', fontWeight: 700 }}>{money(pnl)}</td>
+                <td style={{ padding: '7px 8px' }}>{trade.execution_mode || '—'}</td>
+                <td style={{ padding: '7px 8px' }}>{trade.strategy || trade.source || '—'}</td>
+                <td style={{ padding: '7px 8px' }}>{dateTime(trade.updated_at || trade.closed_at || trade.created_at)}</td>
+              </tr>;
+            })}</tbody>
+          </table>
+        </div> : <div style={{ color: 'var(--muted, #8da0bb)', fontSize: 11, padding: 8 }}>{symbolTradesTab === 'OPEN' ? 'No open trades for this symbol.' : 'No closed trades for this symbol.'}</div>;
+      })()}
     </section>
     </>}
 
