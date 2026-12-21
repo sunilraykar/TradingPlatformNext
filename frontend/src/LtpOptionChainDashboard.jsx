@@ -961,7 +961,7 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
           <div className="ltp-symbol-trades-section-heading"><h3>Open Trades <b>{openTrades.length}</b></h3><span>Unrealised P&amp;L · Live LTP</span></div>
           <div className="ltp-symbol-trades-table-wrap">
             <table className="ltp-symbol-trades-table">
-              <thead><tr>{['Mode', 'Instrument', 'Side', 'Qty', 'Entry', 'LTP', 'P&L (Unrealised)', 'Strategy / Source', 'Open Time'].map((label) => <th key={label}>{label}</th>)}</tr></thead>
+              <thead><tr>{['Mode', 'Instrument', 'Side', 'Qty', 'Entry', 'LTP', 'Target', 'Stop Loss', 'P&L (Unrealised)', 'Strategy / Source', 'Open Time'].map((label) => <th key={label}>{label}</th>)}</tr></thead>
               <tbody>{openTrades.map((trade) => {
                 const entry = n(trade.average_entry_price ?? trade.entry_price);
                 const ltp = n(trade.last_price ?? trade.ltp ?? trade.current_price);
@@ -972,10 +972,12 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
                   <td>{mode(trade)}</td><td className="instrument">{instrument(trade)}</td><td>{side(trade)}</td>
                   <td>{trade.quantity ?? '—'}</td><td>{money(trade.average_entry_price ?? trade.entry_price)}</td>
                   <td>{money(trade.last_price ?? trade.ltp ?? trade.current_price)}</td>
+                  <td className="ltp-trade-target">{money(trade.target)}</td>
+                  <td className="ltp-trade-stop">{money(trade.stop_loss)}</td>
                   <td className={`ltp-trade-pnl ${pnlClass(pnl)}`}>{money(pnl)}</td>
                   <td>{trade.strategy || trade.source || '—'}</td><td>{dateTime(trade.created_at)}</td>
                 </tr>;
-              })}{!openTrades.length && <tr><td colSpan="9" className="ltp-symbol-trades-empty">{symbolTradesError ? 'Open trades unavailable.' : 'No open trades for this selection.'}</td></tr>}</tbody>
+              })}{!openTrades.length && <tr><td colSpan="11" className="ltp-symbol-trades-empty">{symbolTradesError ? 'Open trades unavailable.' : 'No open trades for this selection.'}</td></tr>}</tbody>
             </table>
           </div>
           <div className="ltp-symbol-trades-section-heading closed"><h3>Closed Trades <b>{closedTrades.length}</b></h3><span>Realised P&amp;L · Completed positions</span></div>
