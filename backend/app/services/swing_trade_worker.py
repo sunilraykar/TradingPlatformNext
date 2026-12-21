@@ -668,8 +668,7 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
                                    settings.get("swingStopLossUnit", "PERCENTAGE"), is_target=(direction == "SELL"))
                 target = _risk_price(option_ltp, settings.get("swingTarget", 15),
                                      settings.get("swingTargetUnit", "PERCENTAGE"), is_target=(direction == "BUY"))
-            expiry_key = today.strftime("%Y%m%d")
-            idempotency = f"swing:{expiry_key}:{symbol}:{side}:{token}"
+            idempotency = str(token)
             signal_snapshot = {
                 "side": side.upper(), "underlying_cmp": cmp_value, "trigger_level": boundary,
                 "opposite_level": target_level, "provider_status": row.get("S_OI_Status" if side == "bullish" else "R_OI_Status"),
