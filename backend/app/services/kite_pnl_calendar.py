@@ -8,7 +8,7 @@ over.
 """
 import asyncio
 import logging
-from datetime import UTC, date, datetime, time
+from datetime import UTC, datetime, time
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
