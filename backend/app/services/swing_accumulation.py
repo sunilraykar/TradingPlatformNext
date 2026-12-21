@@ -391,7 +391,7 @@ def process_snapshot(snapshot: dict[str, Any]) -> None:
         sip = _symbol_settings(settings, symbol)
         _update_opportunity(
             symbol, holding_quantity=int(holding.get("quantity") or 0),
-            holding_average_price=_number(holding.get("average_price)),
+            holding_average_price=_number(holding.get("average_price")),
             sip_mode=sip.get("mode"), sip_value=_number(sip.get("value")),
             state="WAITING_RECLAIM",
         )
