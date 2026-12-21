@@ -3631,3 +3631,19 @@
   .ltp-trade-contract-filter select { max-width: 72%; }
   .ltp-symbol-trades-section-heading > span { text-align: right; }
 }
+
+
+/* Compact Kite portfolio summary alongside Resistance and Support. */
+.ltp-chart-panel .ltp-intelligence-groups {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+.ltp-chart-panel .ltp-intelligence-group.holdings-group h3 { background: #234b91 !important; }
+.ltp-chart-panel .ltp-intelligence-group.holdings-group .ltp-holdings-pnl { grid-column: 1 / -1; }
+.ltp-chart-panel .ltp-intelligence-group.holdings-group .ltp-holdings-pnl strong { color: #75f0aa !important; }
+.ltp-chart-panel .ltp-intelligence-group.holdings-group .ltp-holdings-pnl strong.negative { color: #ff9299 !important; }
+.ltp-chart-panel .ltp-intelligence-group.holdings-group .ltp-holdings-error {
+  grid-column: 1 / -1; color: #ff9299; font-size: 10px; font-weight: 700;
+}
+@media (max-width: 760px) {
+  .ltp-chart-panel .ltp-intelligence-groups { grid-template-columns: 1fr !important; }
+}
