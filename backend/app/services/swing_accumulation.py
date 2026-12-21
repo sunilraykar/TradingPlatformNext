@@ -363,7 +363,7 @@ def process_snapshot(snapshot: dict[str, Any]) -> None:
                 _update_opportunity(symbol, state="CONFIRMED",
                                     confirmed_at=datetime.now(IST).replace(tzinfo=None))
                 opportunity = _get_opportunity(symbol) or opportunity
-            if opportunity.get("state") == "CONFIRMED" or cmp_value > support:
+            if cmp_value > support and opportunity.get("state") == "CONFIRMED":
                 if opportunity.get("order_id"):
                     continue
                 sip = _symbol_settings(settings, symbol)
