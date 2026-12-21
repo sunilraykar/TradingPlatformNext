@@ -253,6 +253,11 @@ def _execute(opportunity: dict[str, Any], holding: dict[str, Any],
     if not _bool(sip.get("enabled")):
         _update_opportunity(symbol, state="CONFIRMED")
         return
+    max_daily_investment = _number(settings.get("maxDailyInvestment"))
+    max_daily_quantity = _number(settings.get("maxDailyQuantity"))
+    if not max_daily_investment or max_daily_investment <= 0 or not max_daily_quantity or max_daily_quantity <= 0:
+        _update_opportunity(symbol, state="VALIDATION_FAILED")
+        return
     provider = get_kite_provider()
     quantity = 0
     if str(sip.get("mode") or "").upper() == "QUANTITY":
@@ -278,6 +283,19 @@ def _execute(opportunity: dict[str, Any], holding: dict[str, Any],
     if not price or price <= 0 or available is None or available < price * quantity:
         _update_opportunity(symbol, state="VALIDATION_FAILED")
         return
+    with get_engine().connect() as conn:
+        daily = conn.execute(text("""
+            SELECT COALESCE(SUM(quantity),0) AS quantity,
+                   COALESCE(SUM(COALESCE(average_price,0) * quantity),0) AS investment
+            FROM swing_accumulation_order_events
+            WHERE DATE(created_at)=CURRENT_DATE()
+              AND status IN ('OPEN','PENDING','COMPLETE','PARTIAL')
+        """)).mappings().first()
+    used_quantity = int((daily or {}).get("quantity") or 0)
+    used_investment = float((daily or {}).get("investment") or 0)
+    if used_quantity + quantity > int(max_daily_quantity) or used_investment + price * quantity > max_daily_investment:
+        _update_opportunity(symbol, state="VALIDATION_FAILED")
+        return
     # A second live holding check immediately before order placement prevents
     # acting on a holding that was sold after the original trigger.
     current_holding = _holding_for_symbol(provider, symbol)
@@ -291,7 +309,7 @@ def _execute(opportunity: dict[str, Any], holding: dict[str, Any],
             ORDER BY id DESC LIMIT 1
         """), {"symbol": symbol}).first()
         if existing:
-            _update_opportunity(symbol, state="ORDER_PENDING")
+            conn.execute(text("UPDATE swing_accumulation_opportunities SET state='ORDER_PENDING' WHERE symbol=:symbol"), {"symbol": symbol})
             return
         conn.execute(text("""
             UPDATE swing_accumulation_opportunities SET state='SUBMITTING'
@@ -329,46 +347,54 @@ def process_snapshot(snapshot: dict[str, Any]) -> None:
         symbol = str(row.get("symbol") or "").strip().upper()
         if not symbol:
             continue
-        trigger = _trigger(row)
         opportunity = _get_opportunity(symbol)
-        if trigger:
-            # Trigger evaluation intentionally precedes and gates the Holdings API call.
-            if provider is None:
-                provider = get_kite_provider()
-            opportunity = _upsert_trigger(row, trigger)
-            holding = _holding_for_symbol(provider, symbol)
-            if not holding:
-                _update_opportunity(symbol, state="HOLDING_NOT_FOUND")
-                continue
-            sip = _symbol_settings(settings, symbol)
-            _update_opportunity(
-                symbol, holding_quantity=int(holding.get("quantity") or 0),
-                holding_average_price=_number(holding.get("average_price")),
-                sip_mode=sip.get("mode"), sip_value=_number(sip.get("value")),
-                state="WAITING_RECLAIM",
-            )
-            opportunity = _get_opportunity(symbol) or opportunity
-        elif opportunity and opportunity.get("state") in {"WAITING_RECLAIM", "CONFIRMED"}:
-            # Existing opportunities are monitored from the bullish feed only.
+        cmp_value = _number(row.get("Price-S"))
+
+        # Existing opportunities are monitored before new trigger evaluation.
+        # A persistent BREAKDOWN status must not reset an in-progress reclaim.
+        if opportunity and opportunity.get("state") in {"WAITING_RECLAIM", "CONFIRMED"}:
             support = _number(opportunity.get("support_price"))
-            cmp_value = _number(row.get("Price-S"))
-            if support is not None and cmp_value is not None:
-                _update_opportunity(symbol, current_price=cmp_value)
-                if cmp_value > support and opportunity.get("state") == "WAITING_RECLAIM":
-                    _update_opportunity(symbol, state="CONFIRMED",
-                                        confirmed_at=datetime.now(IST).replace(tzinfo=None))
-                    opportunity = _get_opportunity(symbol) or opportunity
-                    holding = None
-                    if provider is None:
-                        provider = get_kite_provider()
-                    holding = _holding_for_symbol(provider, symbol)
-                    if holding:
-                        _execute(opportunity, holding, _symbol_settings(settings, symbol), settings)
-                    else:
-                        _update_opportunity(symbol, state="HOLDING_NOT_FOUND")
-        elif opportunity and opportunity.get("state") == "CONFIRMED":
-            # Do not submit twice; order reconciliation owns subsequent state changes.
+            if support is None or cmp_value is None:
+                continue
+            _update_opportunity(symbol, current_price=cmp_value)
+            if opportunity.get("state") == "WAITING_RECLAIM" and cmp_value > support:
+                _update_opportunity(symbol, state="CONFIRMED",
+                                    confirmed_at=datetime.now(IST).replace(tzinfo=None))
+                opportunity = _get_opportunity(symbol) or opportunity
+            if opportunity.get("state") == "CONFIRMED" or cmp_value > support:
+                if opportunity.get("order_id"):
+                    continue
+                sip = _symbol_settings(settings, symbol)
+                if not _bool(sip.get("enabled")):
+                    continue
+                if provider is None:
+                    provider = get_kite_provider()
+                holding = _holding_for_symbol(provider, symbol)
+                if holding:
+                    _execute(opportunity, holding, sip, settings)
+                else:
+                    _update_opportunity(symbol, state="HOLDING_NOT_FOUND")
             continue
+
+        trigger = _trigger(row)
+        if not trigger:
+            continue
+
+        # Trigger A / B must match before the Kite Holdings API is touched.
+        if provider is None:
+            provider = get_kite_provider()
+        opportunity = _upsert_trigger(row, trigger)
+        holding = _holding_for_symbol(provider, symbol)
+        if not holding:
+            _update_opportunity(symbol, state="HOLDING_NOT_FOUND")
+            continue
+        sip = _symbol_settings(settings, symbol)
+        _update_opportunity(
+            symbol, holding_quantity=int(holding.get("quantity") or 0),
+            holding_average_price=_number(holding.get("average_price)),
+            sip_mode=sip.get("mode"), sip_value=_number(sip.get("value")),
+            state="WAITING_RECLAIM",
+        )
 
 
 def reconcile_orders() -> None:
@@ -392,6 +418,13 @@ def reconcile_orders() -> None:
         _update_opportunity(str(row["symbol"]), state=state, order_status=status,
                             order_quantity=filled or int(row["order_quantity"] or 0),
                             order_average_price=average)
+        with get_engine().begin() as conn:
+            conn.execute(text("""
+                UPDATE swing_accumulation_order_events
+                SET status=:status, quantity=:quantity, average_price=:average
+                WHERE order_id=:order_id
+            """), {"status": status, "quantity": filled or int(row["order_quantity"] or 0),
+                   "average": average, "order_id": str(row["order_id"])})
 
 
 async def run_scheduler() -> None:
