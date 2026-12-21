@@ -312,6 +312,7 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
   const [kiteHoldingsLoading, setKiteHoldingsLoading] = useState(true);
   const [kiteHoldingsError, setKiteHoldingsError] = useState('');
   const [selectedTradeContract, setSelectedTradeContract] = useState('ALL');
+  const [tradeListTab, setTradeListTab] = useState('OPEN');
   const [symbolTrades, setSymbolTrades] = useState([]);
   const [symbolTradesLoading, setSymbolTradesLoading] = useState(true);
   const [symbolTradesError, setSymbolTradesError] = useState('');
@@ -1012,6 +1013,11 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
         const side = (trade) => <span className={`ltp-trade-side ${String(trade.direction || '').toLowerCase()}`}>{trade.direction || '—'}</span>;
         const instrument = (trade) => trade.instrument_symbol || trade.tradingsymbol || trade.symbol || '—';
         return <>
+          <nav className="ltp-trade-tabs" role="tablist" aria-label="Trade status">
+            <button type="button" role="tab" aria-selected={tradeListTab === 'OPEN'} className={tradeListTab === 'OPEN' ? 'active' : ''} onClick={() => setTradeListTab('OPEN')}>Open Trades <b>{openTrades.length}</b></button>
+            <button type="button" role="tab" aria-selected={tradeListTab === 'CLOSED'} className={tradeListTab === 'CLOSED' ? 'active' : ''} onClick={() => setTradeListTab('CLOSED')}>Closed Trades <b>{closedTrades.length}</b></button>
+          </nav>
+          {tradeListTab === 'OPEN' && <>
           <div className="ltp-symbol-trades-section-heading"><h3>Open Trades <b>{openTrades.length}</b></h3><span>Unrealised P&amp;L · Live LTP</span></div>
           <div className="ltp-symbol-trades-table-wrap">
             <table className="ltp-symbol-trades-table">
@@ -1034,6 +1040,8 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
               })}{!openTrades.length && <tr><td colSpan="11" className="ltp-symbol-trades-empty">{symbolTradesError ? 'Open trades unavailable.' : 'No open trades for this selection.'}</td></tr>}</tbody>
             </table>
           </div>
+          </>}
+          {tradeListTab === 'CLOSED' && <>
           <div className="ltp-symbol-trades-section-heading closed"><h3>Closed Trades <b>{closedTrades.length}</b></h3><span>Realised P&amp;L · Completed positions</span></div>
           <div className="ltp-symbol-trades-table-wrap">
             <table className="ltp-symbol-trades-table">
@@ -1050,6 +1058,7 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
               })}{!closedTrades.length && <tr><td colSpan="10" className="ltp-symbol-trades-empty">{symbolTradesError ? 'Closed trades unavailable.' : 'No closed trades for this selection.'}</td></tr>}</tbody>
             </table>
           </div>
+          </>}
           <footer className="ltp-symbol-trades-footer">Source: Trading Terminal only · Includes PAPER and LIVE trades · Refreshes automatically every 10 seconds</footer>
         </>;
       })()}
