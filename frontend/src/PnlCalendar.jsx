@@ -1,0 +1,148 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const WEEKDAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const money = (value, compact = false) => {
+  const n = Number(value || 0);
+  const abs = Math.abs(n);
+  const formatted = abs.toLocaleString('en-IN', { maximumFractionDigits: 0 });
+  return (n < 0 ? '−' : n > 0 ? '+' : '') + '₹' + formatted;
+};
+const dateKey = (year, month, day) => `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+const mondayOffset = (date) => (date.getDay() + 6) % 7;
+
+function PnlCalendar({ api }) {
+  const today = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+  const [year, setYear] = useState(today.getFullYear());
+  const [month, setMonth] = useState(today.getMonth());
+  const [view, setView] = useState('month');
+  const [daily, setDaily] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
+  const [selectedDate, setSelectedDate] = useState(null);
+
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
+    setRefreshing(true);
+    setError('');
+    try {
+      const result = await api('/kite/pnl/calendar?year=' + encodeURIComponent(year));
+      setDaily(Array.isArray(result.daily) ? result.daily : []);
+    } catch (e) {
+      setError(e?.message || 'Unable to load Kite P&L calendar.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [api, year]);
+
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const timer = window.setInterval(() => load(true), 60000);
+    return () => window.clearInterval(timer);
+  }, [load]);
+
+  const byDate = useMemo(() => new Map(daily.map((row) => [row.date, row])), [daily]);
+  const yearMaximum = useMemo(() => Math.max(0, ...daily.map((row) => Math.abs(Number(row.gross_realized_pnl || 0)))), [daily]);
+  const intensity = (value) => {
+    if (!value || !yearMaximum) return 0;
+    const ratio = Math.abs(value) / yearMaximum;
+    return ratio >= .75 ? 4 : ratio >= .5 ? 3 : ratio >= .25 ? 2 : 1;
+  };
+  const monthDays = useMemo(() => {
+    const count = new Date(year, month + 1, 0).getDate();
+    return Array.from({ length: count }, (_, i) => {
+      const date = dateKey(year, month, i + 1);
+      return { date, day: i + 1, record: byDate.get(date) || null };
+    });
+  }, [year, month, byDate]);
+  const monthRows = monthDays.filter((item) => item.record);
+  const monthPnl = monthRows.reduce((sum, item) => sum + Number(item.record.gross_realized_pnl || 0), 0);
+  const positiveDays = monthRows.filter((item) => Number(item.record.gross_realized_pnl) > 0).length;
+  const negativeDays = monthRows.filter((item) => Number(item.record.gross_realized_pnl) < 0).length;
+  const bestDay = monthRows.reduce((best, item) => !best || Number(item.record.gross_realized_pnl) > Number(best.record.gross_realized_pnl) ? item : best, null);
+  const worstDay = monthRows.reduce((worst, item) => !worst || Number(item.record.gross_realized_pnl) < Number(worst.record.gross_realized_pnl) ? item : worst, null);
+  const selected = selectedDate ? byDate.get(selectedDate) : null;
+
+  const changeMonth = (delta) => {
+    const next = new Date(year, month + delta, 1);
+    setYear(next.getFullYear());
+    setMonth(next.getMonth());
+    setSelectedDate(null);
+  };
+  const yearMonths = MONTHS.map((name, index) => {
+    const rows = daily.filter((row) => Number(row.date.slice(5, 7)) === index + 1);
+    const total = rows.reduce((sum, row) => sum + Number(row.gross_realized_pnl || 0), 0);
+    return { name, index, rows, total };
+  });
+
+  return <main className="pnl-calendar-page">
+    <header className="pnl-page-heading">
+      <div><div className="pnl-eyebrow">PERFORMANCE / KITE</div><h1>P&amp;L Calendar</h1><p>Daily gross realised profit and loss · Zerodha Kite</p></div>
+      <div className="pnl-heading-actions"><span className="pnl-source-pill">KITE · GROSS REALISED</span><button type="button" className="button secondary" onClick={() => load()} disabled={refreshing}>{refreshing ? 'Refreshing…' : '↻ Refresh'}</button></div>
+    </header>
+
+    {error && <div className="pnl-error" role="alert">{error}</div>}
+
+    <section className="pnl-summary-grid" aria-label="Monthly P&L summary">
+      <article className="pnl-summary-card pnl-summary-total"><span>{MONTHS[month]} {year} · Gross realised P&amp;L</span><strong className={monthPnl > 0 ? 'positive' : monthPnl < 0 ? 'negative' : ''}>{money(monthPnl)}</strong><small>{monthRows.length} captured trading days</small></article>
+      <article className="pnl-summary-card"><span>Profitable days</span><strong className="positive">{positiveDays}</strong><small>Days with positive realised P&amp;L</small></article>
+      <article className="pnl-summary-card"><span>Loss-making days</span><strong className="negative">{negativeDays}</strong><small>Days with negative realised P&amp;L</small></article>
+      <article className="pnl-summary-card"><span>Best day</span><strong className="positive">{bestDay ? money(bestDay.record.gross_realized_pnl) : '—'}</strong><small>{bestDay ? bestDay.date : 'No captured data'}</small></article>
+      <article className="pnl-summary-card"><span>Worst day</span><strong className="negative">{worstDay ? money(worstDay.record.gross_realized_pnl) : '—'}</strong><small>{worstDay ? worstDay.date : 'No captured data'}</small></article>
+    </section>
+
+    <section className="pnl-calendar-panel">
+      <div className="pnl-calendar-toolbar">
+        <div className="pnl-calendar-period">
+          <button type="button" className="pnl-icon-button" onClick={() => view === 'month' ? changeMonth(-1) : setYear((v) => v - 1)} aria-label="Previous period">‹</button>
+          <h2>{view === 'month' ? MONTHS[month] + ' ' + year : 'Year overview · ' + year}</h2>
+          <button type="button" className="pnl-icon-button" onClick={() => view === 'month' ? changeMonth(1) : setYear((v) => v + 1)} aria-label="Next period">›</button>
+          <button type="button" className="pnl-today-button" onClick={() => { setYear(today.getFullYear()); setMonth(today.getMonth()); setView('month'); setSelectedDate(null); }}>Today</button>
+        </div>
+        <div className="pnl-view-switch" role="group" aria-label="Calendar view">
+          <button type="button" className={view === 'month' ? 'active' : ''} onClick={() => setView('month')}>Month</button>
+          <button type="button" className={view === 'year' ? 'active' : ''} onClick={() => setView('year')}>Year overview</button>
+        </div>
+      </div>
+
+      {loading ? <div className="pnl-calendar-empty">Loading daily P&amp;L…</div> : view === 'month' ? <>
+        <div className="pnl-month-calendar" role="grid" aria-label={MONTHS[month] + ' ' + year}>
+          {WEEKDAYS.map((day) => <div className="pnl-weekday" role="columnheader" key={day}>{day}</div>)}
+          {Array.from({ length: mondayOffset(new Date(year, month, 1)) }, (_, index) => <div className="pnl-calendar-blank" key={'blank-' + index} />)}
+          {monthDays.map(({ date, day, record }) => {
+            const pnl = Number(record?.gross_realized_pnl || 0);
+            const hasRecord = Boolean(record);
+            const tone = !hasRecord ? 'empty' : pnl > 0 ? 'profit' : pnl < 0 ? 'loss' : 'flat';
+            return <button type="button" key={date} role="gridcell" aria-label={date + (hasRecord ? ', ' + money(pnl) : ', no captured P&L')} aria-pressed={selectedDate === date} className={'pnl-day-cell ' + tone + (hasRecord ? ' intensity-' + intensity(pnl) : '') + (selectedDate === date ? ' selected' : '')} onClick={() => setSelectedDate(date)} title={date + (hasRecord ? ' · ' + money(pnl) : ' · No captured P&L')}>
+              <span className="pnl-day-number">{day}</span><strong>{hasRecord ? money(pnl) : '—'}</strong>{hasRecord && <small>{record.realized_instruments || 0} instr.</small>}
+            </button>;
+          })}
+        </div>
+        <div className="pnl-calendar-legend"><span>Loss</span><i className="loss intensity-1"/><i className="loss intensity-2"/><i className="loss intensity-3"/><i className="loss intensity-4"/><span className="pnl-legend-gap">Profit</span><i className="profit intensity-1"/><i className="profit intensity-2"/><i className="profit intensity-3"/><i className="profit intensity-4"/></div>
+      </> : <div className="pnl-year-grid">
+        {yearMonths.map(({ name, index, rows, total }) => {
+          const max = Math.max(0, ...rows.map((row) => Math.abs(Number(row.gross_realized_pnl || 0))));
+          const days = new Date(year, index + 1, 0).getDate();
+          const offset = mondayOffset(new Date(year, index, 1));
+          return <button type="button" className="pnl-year-month" key={name} onClick={() => { setMonth(index); setView('month'); setSelectedDate(null); }}>
+            <div className="pnl-year-month-head"><strong>{name}</strong><b className={total > 0 ? 'positive' : total < 0 ? 'negative' : ''}>{money(total)}</b></div>
+            <div className="pnl-mini-calendar">{Array.from({ length: offset }, (_, i) => <i key={'o' + i} />)}{Array.from({ length: days }, (_, i) => {
+              const row = byDate.get(dateKey(year, index, i + 1));
+              const value = Number(row?.gross_realized_pnl || 0);
+              const level = max && value ? (Math.abs(value) / max >= .75 ? 4 : Math.abs(value) / max >= .5 ? 3 : Math.abs(value) / max >= .25 ? 2 : 1) : 0;
+              return <i key={i} className={row ? (value > 0 ? 'profit' : value < 0 ? 'loss' : 'flat') + (level ? ' intensity-' + level : '') : ''} title={row ? dateKey(year, index, i + 1) + ' ' + money(value) : undefined} />;
+            })}</div>
+            <small>{rows.length} captured days</small>
+          </button>;
+        })}
+      </div>}
+      {selectedDate && <div className="pnl-selected-day"><div><span>Selected trading date</span><strong>{selectedDate}</strong></div><div><span>Gross realised P&amp;L</span><strong className={Number(selected?.gross_realized_pnl || 0) > 0 ? 'positive' : Number(selected?.gross_realized_pnl || 0) < 0 ? 'negative' : ''}>{selected ? money(selected.gross_realized_pnl) : 'No captured data'}</strong></div><div><span>Instruments with realised P&amp;L</span><strong>{selected?.realized_instruments ?? '—'}</strong></div><button type="button" className="button secondary" onClick={() => setSelectedDate(null)}>Close</button></div>}
+      {!loading && !daily.length && <div className="pnl-data-note">Historical P&amp;L is collected from the date this feature is enabled. Kite does not expose past daily Console P&amp;L through its Connect API, so earlier dates will remain blank until a historical report import is added.</div>}
+    </section>
+    <p className="pnl-footnote">Source: Kite day positions · Realised P&amp;L before brokerage, taxes and other charges. Daily values are refreshed automatically while the market session is active.</p>
+  </main>;
+}
+
+export default PnlCalendar;
