@@ -16,6 +16,7 @@ class GlobalSettings(BaseModel):
     paused: bool | None = None
     maxDailyInvestment: float | None = Field(default=None, ge=0)
     maxDailyQuantity: int | None = Field(default=None, ge=0)
+    confirmation_text: str | None = None
 
 
 class SymbolSettings(BaseModel):
@@ -35,8 +36,13 @@ def dashboard() -> dict[str, Any]:
 @router.put("/settings")
 def update_settings(payload: GlobalSettings) -> dict[str, Any]:
     values = payload.model_dump(exclude_none=True)
-    if values.get("liveArmed") is True and values.get("enabled") is not True:
-        raise HTTPException(status_code=422, detail="Enable accumulation before arming live execution")
+    if values.get("liveArmed") is True:
+        if values.get("enabled") is not True:
+            raise HTTPException(status_code=422, detail="Enable accumulation before arming live execution")
+        if values.pop("confirmation_text", None) != "ENABLE LIVE ACCUMULATION":
+            raise HTTPException(status_code=422, detail="Live execution confirmation phrase is incorrect")
+    else:
+        values.pop("confirmation_text", None)
     swing_accumulation.save_settings(values)
     return {"saved": True, "settings": values}
 
