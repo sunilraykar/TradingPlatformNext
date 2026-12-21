@@ -325,8 +325,7 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
       if (busy) return;
       busy = true;
       if (active) {
-        setKiteHolding(null);
-        setKiteHoldingsLoading(true);
+        // Keep the last successful holding visible while the next refresh is in flight.
         setKiteHoldingsError('');
       }
       try {
