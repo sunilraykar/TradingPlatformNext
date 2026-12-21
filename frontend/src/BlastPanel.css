@@ -113,3 +113,36 @@
   .blast-toolbar { padding: 12px; }
   .blast-actions input { max-width: 100%; width: min(100%, 280px); }
 }
+
+/* Blast table density: constrain the narrative column and tighten row rhythm. */
+.blast-table {
+  table-layout: fixed;
+  width: 100%;
+}
+.blast-table th,
+.blast-table td {
+  padding: 6px 8px;
+}
+.blast-table th:nth-child(1),
+.blast-table td:nth-child(1) { width: 11%; }
+.blast-table th:nth-child(2),
+.blast-table td:nth-child(2) { width: 25%; }
+.blast-table th:nth-child(3),
+.blast-table td:nth-child(3) { width: 8%; }
+.blast-table th:nth-child(n+4),
+.blast-table td:nth-child(n+4) { width: 8%; }
+.blast-table td.blast-market-direction {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  text-align: left;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+.blast-table th:nth-child(2) { text-align: left; padding-left: 12px; }
+.blast-table tbody tr { height: 36px; }
+@media (max-width: 900px) {
+  .blast-table { min-width: 900px; }
+  .blast-table th,
+  .blast-table td { padding: 6px 7px; }
+}
