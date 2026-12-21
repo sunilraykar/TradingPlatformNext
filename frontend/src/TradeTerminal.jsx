@@ -197,7 +197,7 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
   const [terminal, setTerminal] = useState({});
   const [mode, setMode] = useState('ALL');
   const [status, setStatus] = useState('OPEN');
-  const [sourceFilter, setSourceFilter] = useState('ALL');
+  const [strategyTab, setStrategyTab] = useState('ALL');
   const [pnlFilter, setPnlFilter] = useState('ALL');
   const [selectedTradingDate, setSelectedTradingDate] = useState(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()));
   const [datePeriod, setDatePeriod] = useState('DAY');
@@ -340,7 +340,17 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
     setInstrumentOptions([]);
   };
 
-  const sources = [...new Set(trades.map((trade) => trade.source).filter(Boolean))].sort();
+  const getTradeStrategyGroup = (trade) => {
+    const sourceText = [trade.source, trade.strategy, trade.trailing_strategy].filter(Boolean).join(' ').toUpperCase();
+    if (sourceText.includes('AUTOTRENDER') || sourceText.includes('AUTO TRENDER')) return 'AUTOTRENDER';
+    if (sourceText.includes('SWING')) return 'SWING';
+    return 'MANUAL_KITE';
+  };
+  const strategyCounts = trades.reduce((counts, trade) => {
+    counts.ALL += 1;
+    counts[getTradeStrategyGroup(trade)] += 1;
+    return counts;
+  }, { ALL: 0, AUTOTRENDER: 0, SWING: 0, MANUAL_KITE: 0 });
   const indiaDateKey = (value) => {
     const date = value instanceof Date ? value : new Date(value);
     if (!Number.isFinite(date.getTime())) return '';
@@ -409,13 +419,10 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
     ? trades.filter((trade) => showAllOpen ? !isTerminalStatus(trade.status) : String(trade.status || '').toUpperCase() === 'CLOSED')
     : trades.filter((trade) => {
       const createdKey = indiaDateKey(trade.entry_time || trade.created_at || trade.updated_at);
-      const normalizedSource = String(trade.source || '').toUpperCase();
-      const sourceMatches = sourceFilter === 'ALL' || normalizedSource === sourceFilter ||
-        (sourceFilter === 'AUTOTRENDER' && normalizedSource.includes('AUTO'));
       const statusValue = String(trade.status || '').toUpperCase();
       const statusMatches = status === 'ALL' || (status === 'OPEN' && !['CLOSED','CANCELLED','REJECTED','EXPIRED'].includes(statusValue)) || statusValue === status;
       const dateMatches = createdKey >= periodBounds.start && createdKey <= periodBounds.end;
-      return (mode === 'ALL' || trade.execution_mode === mode) && statusMatches && sourceMatches && dateMatches;
+      return (mode === 'ALL' || trade.execution_mode === mode) && statusMatches && dateMatches;
     });
   const tradesMatchingOtherFilters = tradesMatchingBaseFilters.filter((trade) => {
     if (pnlFilter === 'ALL') return true;
@@ -423,7 +430,7 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
     if (pnl === null || pnl === undefined || !Number.isFinite(Number(pnl))) return false;
     return pnlFilter === 'PROFITABLE' ? Number(pnl) > 0 : Number(pnl) < 0;
   });
-  const visibleTrades = tradesMatchingOtherFilters;
+  const visibleTrades = tradesMatchingOtherFilters.filter((trade) => strategyTab === 'ALL' || getTradeStrategyGroup(trade) === strategyTab);
   const showAutoTrenderSnapshotColumns = columnPreset === 'AutoTrender';
 
   const create = async (event) => {
