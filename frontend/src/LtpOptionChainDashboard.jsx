@@ -315,6 +315,8 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
   const [symbolTrades, setSymbolTrades] = useState([]);
   const [symbolTradesLoading, setSymbolTradesLoading] = useState(true);
   const [symbolTradesError, setSymbolTradesError] = useState('');
+  const [activeReversal, setActiveReversal] = useState(null);
+  const reversalPopupTimer = useRef(null);
 
   useEffect(() => {
     let active = true;
