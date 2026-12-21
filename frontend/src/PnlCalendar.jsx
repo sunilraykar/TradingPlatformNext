@@ -17,6 +17,7 @@ function PnlCalendar({ api }) {
   const [month, setMonth] = useState(today.getMonth());
   const [view, setView] = useState('month');
   const [daily, setDaily] = useState([]);
+  const [missingPnlTrades, setMissingPnlTrades] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -27,10 +28,11 @@ function PnlCalendar({ api }) {
     setRefreshing(true);
     setError('');
     try {
-      const result = await api('/kite/pnl/calendar?year=' + encodeURIComponent(year));
+      const result = await api('/trades/pnl/calendar?year=' + encodeURIComponent(year));
       setDaily(Array.isArray(result.daily) ? result.daily : []);
+      setMissingPnlTrades(Number(result.closed_trades_without_saved_realized_pnl || 0));
     } catch (e) {
-      setError(e?.message || 'Unable to load Kite P&L calendar.');
+      setError(e?.message || 'Unable to load Trading Terminal P&L calendar.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -79,17 +81,17 @@ function PnlCalendar({ api }) {
 
   return <main className="pnl-calendar-page">
     <header className="pnl-page-heading">
-      <div><div className="pnl-eyebrow">PERFORMANCE / KITE</div><h1>P&amp;L Calendar</h1><p>Daily gross realised profit and loss · Zerodha Kite</p></div>
-      <div className="pnl-heading-actions"><span className="pnl-source-pill">KITE · GROSS REALISED</span><button type="button" className="button secondary" onClick={() => load()} disabled={refreshing}>{refreshing ? 'Refreshing…' : '↻ Refresh'}</button></div>
+      <div><div className="pnl-eyebrow">PERFORMANCE / TRADING TERMINAL</div><h1>P&amp;L Calendar</h1><p>Daily gross realised profit and loss · Paper and live terminal trades</p></div>
+      <div className="pnl-heading-actions"><span className="pnl-source-pill">TERMINAL · GROSS REALISED</span><button type="button" className="button secondary" onClick={() => load()} disabled={refreshing}>{refreshing ? 'Refreshing…' : '↻ Refresh'}</button></div>
     </header>
 
     {error && <div className="pnl-error" role="alert">{error}</div>}
 
     <section className="pnl-summary-grid" aria-label="Monthly P&L summary">
-      <article className="pnl-summary-card pnl-summary-total"><span>{MONTHS[month]} {year} · Gross realised P&amp;L</span><strong className={monthPnl > 0 ? 'positive' : monthPnl < 0 ? 'negative' : ''}>{money(monthPnl)}</strong><small>{monthRows.length} captured trading days</small></article>
+      <article className="pnl-summary-card pnl-summary-total"><span>{MONTHS[month]} {year} · Gross realised P&amp;L</span><strong className={monthPnl > 0 ? 'positive' : monthPnl < 0 ? 'negative' : ''}>{money(monthPnl)}</strong><small>{monthRows.length} trading days</small></article>
       <article className="pnl-summary-card"><span>Profitable days</span><strong className="positive">{positiveDays}</strong><small>Days with positive realised P&amp;L</small></article>
       <article className="pnl-summary-card"><span>Loss-making days</span><strong className="negative">{negativeDays}</strong><small>Days with negative realised P&amp;L</small></article>
-      <article className="pnl-summary-card"><span>Best day</span><strong className="positive">{bestDay ? money(bestDay.record.gross_realized_pnl) : '—'}</strong><small>{bestDay ? bestDay.date : 'No captured data'}</small></article>
+      <article className="pnl-summary-card"><span>Best day</span><strong className="positive">{bestDay ? money(bestDay.record.gross_realized_pnl) : '—'}</strong><small>{bestDay ? bestDay.date : 'No recorded data'}</small></article>
       <article className="pnl-summary-card"><span>Worst day</span><strong className="negative">{worstDay ? money(worstDay.record.gross_realized_pnl) : '—'}</strong><small>{worstDay ? worstDay.date : 'No captured data'}</small></article>
     </section>
 
@@ -115,7 +117,7 @@ function PnlCalendar({ api }) {
             const pnl = Number(record?.gross_realized_pnl || 0);
             const hasRecord = Boolean(record);
             const tone = !hasRecord ? 'empty' : pnl > 0 ? 'profit' : pnl < 0 ? 'loss' : 'flat';
-            return <button type="button" key={date} role="gridcell" aria-label={date + (hasRecord ? ', ' + money(pnl) : ', no captured P&L')} aria-pressed={selectedDate === date} className={'pnl-day-cell ' + tone + (hasRecord ? ' intensity-' + intensity(pnl) : '') + (selectedDate === date ? ' selected' : '')} onClick={() => setSelectedDate(date)} title={date + (hasRecord ? ' · ' + money(pnl) : ' · No captured P&L')}>
+            return <button type="button" key={date} role="gridcell" aria-label={date + (hasRecord ? ', ' + money(pnl) : ', no captured P&L')} aria-pressed={selectedDate === date} className={'pnl-day-cell ' + tone + (hasRecord ? ' intensity-' + intensity(pnl) : '') + (selectedDate === date ? ' selected' : '')} onClick={() => setSelectedDate(date)} title={date + (hasRecord ? ' · ' + money(pnl) : ' · No recorded P&L')}>
               <span className="pnl-day-number">{day}</span><strong>{hasRecord ? money(pnl) : '—'}</strong>{hasRecord && <small>{record.realized_instruments || 0} instr.</small>}
             </button>;
           })}
@@ -134,14 +136,15 @@ function PnlCalendar({ api }) {
               const level = max && value ? (Math.abs(value) / max >= .75 ? 4 : Math.abs(value) / max >= .5 ? 3 : Math.abs(value) / max >= .25 ? 2 : 1) : 0;
               return <i key={i} className={row ? (value > 0 ? 'profit' : value < 0 ? 'loss' : 'flat') + (level ? ' intensity-' + level : '') : ''} title={row ? dateKey(year, index, i + 1) + ' ' + money(value) : undefined} />;
             })}</div>
-            <small>{rows.length} captured days</small>
+            <small>{rows.length} trading days</small>
           </button>;
         })}
       </div>}
       {selectedDate && <div className="pnl-selected-day"><div><span>Selected trading date</span><strong>{selectedDate}</strong></div><div><span>Gross realised P&amp;L</span><strong className={Number(selected?.gross_realized_pnl || 0) > 0 ? 'positive' : Number(selected?.gross_realized_pnl || 0) < 0 ? 'negative' : ''}>{selected ? money(selected.gross_realized_pnl) : 'No captured data'}</strong></div><div><span>Instruments with realised P&amp;L</span><strong>{selected?.realized_instruments ?? '—'}</strong></div><button type="button" className="button secondary" onClick={() => setSelectedDate(null)}>Close</button></div>}
-      {!loading && !daily.length && <div className="pnl-data-note">Historical P&amp;L is collected from the date this feature is enabled. Kite does not expose past daily Console P&amp;L through its Connect API, so earlier dates will remain blank until a historical report import is added.</div>}
+      {!loading && missingPnlTrades > 0 && <div className="pnl-data-note">{missingPnlTrades} closed LIVE trade(s) do not have realised P&amp;L saved in the Trading Terminal and are excluded from totals. No broker or notification data is used to fill these gaps.</div>}
+      {!loading && !daily.length && <div className="pnl-data-note">No closed PAPER or LIVE trades are recorded in the Trading Terminal for this year.</div>}
     </section>
-    <p className="pnl-footnote">Source: Kite day positions · Realised P&amp;L before brokerage, taxes and other charges. Daily values are refreshed automatically while the market session is active.</p>
+    <p className="pnl-footnote">Source: Trading Terminal trade records (PAPER + LIVE) · Gross realised P&amp;L before brokerage, taxes and other charges. Values refresh automatically every 60 seconds.</p>
   </main>;
 }
 

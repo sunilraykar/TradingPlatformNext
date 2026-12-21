@@ -175,24 +175,6 @@ def get_trades() -> dict[str, Any]:
     return {"trades": _read("trades")}
 
 
-@router.get("/kite/pnl/calendar", tags=["trading account"])
-def get_kite_pnl_calendar(year: int = Query(ge=2000, le=2100)) -> dict[str, Any]:
-    """Return persisted daily gross realised P&L for the authenticated Kite account."""
-    from app.services.kite_pnl_calendar import (
-        capture_today_pnl,
-        get_pnl_calendar,
-        latest_account_id,
-    )
-
-    account_id = None
-    try:
-        account_id = capture_today_pnl()
-    except (ValueError, KiteProviderError):
-        # Historical calendar data remains readable during a transient Kite outage.
-        account_id = None
-    return get_pnl_calendar(year, account_id or latest_account_id())
-
-
 @router.post("/kite/orders", tags=["trading account"])
 def place_live_order(payload: LiveOrderRequest) -> dict[str, Any]:
     _require_confirmation(payload.confirm_live_action, payload.confirmation_text)

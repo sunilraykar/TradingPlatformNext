@@ -22,6 +22,15 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/trades", tags=["trade terminal"])
 
 
+@router.get("/pnl/calendar")
+def get_terminal_pnl_calendar(year: int = Query(ge=2000, le=2100)) -> dict[str, Any]:
+    """Aggregate realised P&L exclusively from canonical Trading Terminal records."""
+    from app.services.terminal_pnl_calendar import get_terminal_pnl_calendar
+
+    return get_terminal_pnl_calendar(year)
+
+
+
 def ensure_live_exit_schema() -> None:
     """Create the durable one-exit-attempt guard for manually closed LIVE trades."""
     with get_engine().begin() as connection:

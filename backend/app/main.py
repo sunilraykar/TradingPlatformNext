@@ -61,7 +61,6 @@ from app.services.kite_portfolio_snapshots import (
     ensure_portfolio_snapshot_schema,
     run_daily_portfolio_snapshot_scheduler,
 )
-from app.services.kite_pnl_calendar import ensure_pnl_calendar_schema, run_pnl_calendar_scheduler
 from app.services.kite_session_reset import run_daily_reset_scheduler
 from app.services.kite_sessions import (
     KiteSessionStoreError,
@@ -164,7 +163,6 @@ async def lifespan(application: FastAPI):
     ensure_live_exit_schema()
     system_alerts.install_system_alert_handler()
     ensure_portfolio_snapshot_schema()
-    ensure_pnl_calendar_schema()
     # Restore a valid persisted APIPLATFORM JWT without starting another login.
     apiplatform_client = configure_apiplatform()
     application.state.apiplatform_auth = apiplatform_client.auth
@@ -207,7 +205,6 @@ async def lifespan(application: FastAPI):
     notification_schedule_task = asyncio.create_task(notification_scheduler.run_scheduler())
     kite_trade_notification_task = asyncio.create_task(kite_trade_notifications.run_scheduler())
     portfolio_snapshot_task = asyncio.create_task(run_daily_portfolio_snapshot_scheduler())
-    pnl_calendar_task = asyncio.create_task(run_pnl_calendar_scheduler())
     apiplatform_symbol_master_task = asyncio.create_task(
         run_startup_symbol_master_refresh(apiplatform_client)
     )
@@ -223,7 +220,7 @@ async def lifespan(application: FastAPI):
             reset_task, trade_task, instrument_task, auto_exit_task, paper_market_close_task,
             autotrender_worker_task, autotrender_kite_execution_task, autotrender_exit_monitor_task,
             autotrender_snapshot_task, telegram_dispatch_task,
-            notification_schedule_task, kite_trade_notification_task, portfolio_snapshot_task, pnl_calendar_task,
+            notification_schedule_task, kite_trade_notification_task, portfolio_snapshot_task,
             apiplatform_symbol_master_task, idaddy_blast_refresh_task, swing_trade_worker_task,
             swing_cash_oi_task, swing_futures_oi_task,
         )
