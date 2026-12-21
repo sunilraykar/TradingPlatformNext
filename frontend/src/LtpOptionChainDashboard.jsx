@@ -311,6 +311,10 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
   const [kiteHolding, setKiteHolding] = useState(null);
   const [kiteHoldingsLoading, setKiteHoldingsLoading] = useState(true);
   const [kiteHoldingsError, setKiteHoldingsError] = useState('');
+  const [selectedTradeContract, setSelectedTradeContract] = useState('ALL');
+  const [symbolTrades, setSymbolTrades] = useState([]);
+  const [symbolTradesLoading, setSymbolTradesLoading] = useState(true);
+  const [symbolTradesError, setSymbolTradesError] = useState('');
 
   useEffect(() => {
     let active = true;
