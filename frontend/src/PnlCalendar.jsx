@@ -24,6 +24,7 @@ function PnlCalendar({ api }) {
   const [selectedTrades, setSelectedTrades] = useState([]);
   const [tradesLoading, setTradesLoading] = useState(false);
   const [tradesError, setTradesError] = useState('');
+  const [tradeFilter, setTradeFilter] = useState('ALL');
 
   const load = useCallback(async (quiet = false) => {
     if (!quiet) setLoading(true);
@@ -85,6 +86,22 @@ function PnlCalendar({ api }) {
   const bestDay = monthRows.reduce((best, item) => !best || Number(item.record.gross_realized_pnl) > Number(best.record.gross_realized_pnl) ? item : best, null);
   const worstDay = monthRows.reduce((worst, item) => !worst || Number(item.record.gross_realized_pnl) < Number(worst.record.gross_realized_pnl) ? item : worst, null);
   const selected = selectedDate ? byDate.get(selectedDate) : null;
+  const tradeCategory = (trade) => {
+    const label = String(trade.strategy || '').toUpperCase();
+    if (label.includes('AUTOTRENDER')) return 'AUTOTRENDER';
+    if (label.includes('SWING')) return 'SWING';
+    return 'OTHER';
+  };
+  const tradeFilterCounts = useMemo(() => ({
+    ALL: selectedTrades.length,
+    AUTOTRENDER: selectedTrades.filter((trade) => tradeCategory(trade) === 'AUTOTRENDER').length,
+    SWING: selectedTrades.filter((trade) => tradeCategory(trade) === 'SWING').length,
+    OTHER: selectedTrades.filter((trade) => tradeCategory(trade) === 'OTHER').length,
+  }), [selectedTrades]);
+  const visibleSelectedTrades = useMemo(
+    () => tradeFilter === 'ALL' ? selectedTrades : selectedTrades.filter((trade) => tradeCategory(trade) === tradeFilter),
+    [selectedTrades, tradeFilter],
+  );
 
   const changeMonth = (delta) => {
     const next = new Date(year, month + delta, 1);
@@ -109,6 +126,11 @@ function PnlCalendar({ api }) {
       .pnl-calendar-compact .pnl-mini-calendar i{height:7px;border-radius:2px}
       .pnl-calendar-compact .pnl-selected-day{gap:10px;padding:10px 12px}
       .pnl-calendar-compact .pnl-selected-trades{padding:10px 12px;border-top:1px solid var(--line,#334155)}
+      .pnl-calendar-compact .pnl-selected-trades-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+      .pnl-calendar-compact .pnl-trade-filters{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+      .pnl-calendar-compact .pnl-trade-filter{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid var(--line,#334155);border-radius:6px;background:transparent;color:inherit;font:inherit;font-size:11px;cursor:pointer}
+      .pnl-calendar-compact .pnl-trade-filter.active{border-color:var(--ui-accent,#4b9bff);background:rgba(59,130,246,.16);color:var(--ui-text-strong,#f1f5fc)}
+      .pnl-calendar-compact .pnl-trade-filter span{opacity:.75;font-variant-numeric:tabular-nums}
       .pnl-calendar-compact .pnl-trades-table-wrap{overflow-x:auto}
       .pnl-calendar-compact .pnl-trades-table{width:100%;border-collapse:collapse;min-width:760px;font-size:11px}
       .pnl-calendar-compact .pnl-trades-table th,.pnl-calendar-compact .pnl-trades-table td{padding:7px 8px;border-bottom:1px solid var(--line,#334155);text-align:left;white-space:nowrap}
@@ -189,12 +211,24 @@ function PnlCalendar({ api }) {
         <button type="button" className="button secondary" onClick={() => setSelectedDate(null)}>Close</button>
       </section>}
       {selectedDate && <section className="pnl-selected-trades">
-        <div className="pnl-selected-trades-heading"><strong>Closed trades · {selectedDate}</strong><span>{tradesLoading ? 'Loading…' : `${selectedTrades.length} trades`}</span></div>
+        <div className="pnl-selected-trades-heading">
+          <strong>Closed trades · {selectedDate}</strong>
+          <div className="pnl-trade-filters" role="group" aria-label="Filter closed trades by strategy">
+            {[
+              ['ALL', 'All'],
+              ['AUTOTRENDER', 'AutoTrender'],
+              ['SWING', 'Swing'],
+              ['OTHER', 'Other'],
+            ].map(([value, label]) => <button type="button" key={value} className={'pnl-trade-filter' + (tradeFilter === value ? ' active' : '')} aria-pressed={tradeFilter === value} onClick={() => setTradeFilter(value)}>{label}<span>{tradeFilterCounts[value]}</span></button>)}
+          </div>
+          <span>{tradesLoading ? 'Loading…' : `${visibleSelectedTrades.length} of ${selectedTrades.length} trades`}</span>
+        </div>
         {tradesError && <div className="pnl-error" role="alert">{tradesError}</div>}
         {!tradesLoading && !tradesError && !selectedTrades.length && <div className="pnl-calendar-empty">No closed Trading Terminal trades found for this date.</div>}
-        {!tradesLoading && selectedTrades.length > 0 && <div className="pnl-trades-table-wrap"><table className="pnl-trades-table">
+        {!tradesLoading && !tradesError && selectedTrades.length > 0 && !visibleSelectedTrades.length && <div className="pnl-calendar-empty">No {tradeFilter === 'AUTOTRENDER' ? 'AutoTrender' : tradeFilter === 'SWING' ? 'Swing' : 'other'} trades on this date.</div>}
+        {!tradesLoading && visibleSelectedTrades.length > 0 && <div className="pnl-trades-table-wrap"><table className="pnl-trades-table">
           <thead><tr><th>Mode</th><th>Instrument</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Strategy / Source</th><th>Exit reason</th><th>Gross P&amp;L</th></tr></thead>
-          <tbody>{selectedTrades.map((trade, index) => <tr key={trade.trade_id || index}>
+          <tbody>{visibleSelectedTrades.map((trade, index) => <tr key={trade.trade_id || index}>
             <td><span className="pnl-trade-mode">{trade.execution_mode}</span></td>
             <td><strong>{trade.instrument_symbol}</strong></td><td>{trade.direction}</td><td>{trade.quantity ?? '—'}</td>
             <td>{trade.entry_price ?? '—'}</td><td>{trade.exit_price ?? '—'}</td><td>{trade.strategy}</td><td>{trade.exit_reason}</td>
