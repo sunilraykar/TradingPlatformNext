@@ -4418,3 +4418,32 @@ select,input,textarea{
   font:inherit;
 }
 .trade-terminal-search input::placeholder { color:var(--ui-muted,#94a3b8); }
+
+
+/* Swing Holdings Accumulation workspace */
+.swing-accumulation-shell{max-width:1680px;margin:0 auto;padding:18px 22px 28px}
+.swing-accumulation-shell .control-panel{justify-content:space-between;flex-wrap:wrap}
+.swing-accumulation-shell .panel{min-width:0}
+.swing-accumulation-shell .panel-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.swing-accumulation-shell .panel-header h2{margin:0;font-size:17px}
+.swing-accumulation-shell .kite-account-summary{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:12px}
+.swing-accumulation-shell .kite-account-stat{background:var(--panel-bg,#111b2b);border-color:var(--border-color,var(--line));}
+.swing-accumulation-shell .kite-account-stat strong{font-size:19px;overflow-wrap:anywhere}
+.swing-accumulation-shell .kite-segment-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.swing-accumulation-shell .kite-segment-card{padding:14px;border:1px solid var(--border-color,var(--line));border-radius:9px;background:var(--panel-bg,#111b2b);min-width:0}
+.swing-accumulation-shell .kite-segment-card h3{margin:6px 0;font-size:14px}
+.swing-accumulation-shell .kite-segment-card p{line-height:1.5}
+.swing-accumulation-shell .table-wrap{width:100%;overflow:auto;border:1px solid var(--border-color,var(--line));border-radius:9px}
+.swing-accumulation-shell table{width:100%;border-collapse:collapse;min-width:900px;font-variant-numeric:tabular-nums}
+.swing-accumulation-shell th,.swing-accumulation-shell td{padding:10px 12px;border-bottom:1px solid var(--border-color,var(--line));text-align:right;white-space:nowrap}
+.swing-accumulation-shell th{position:sticky;top:0;background:var(--panel-bg,#172338);color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.swing-accumulation-shell td:first-child,.swing-accumulation-shell th:first-child{text-align:left}
+.swing-accumulation-shell tbody tr:hover{background:rgba(96,165,250,.06)}
+.swing-accumulation-shell .empty-cell{text-align:center;color:var(--muted);padding:28px}
+.swing-accumulation-shell .formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
+.swing-accumulation-shell .formgrid label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:12px}
+.swing-accumulation-shell .formgrid input,.swing-accumulation-shell .formgrid select{width:100%;min-height:38px}
+.swing-accumulation-shell .checkbox-label{flex-direction:row!important;align-items:center;justify-content:space-between;min-height:38px}
+.swing-accumulation-shell .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media(max-width:900px){.swing-accumulation-shell .kite-account-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.swing-accumulation-shell{padding:12px}.swing-accumulation-shell .kite-account-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.swing-accumulation-shell .control-panel{align-items:flex-start}}
