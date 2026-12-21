@@ -4377,3 +4377,25 @@ select,input,textarea{
   .trade-strategy-tab { min-width:125px; flex:0 0 auto; }
   .trade-strategy-tab-note { display:none; }
 }
+
+/* Ensure the redesigned terminal table wins over legacy preset sizing rules. */
+.trade-terminal-table-panel-redesigned .trade-terminal-table-redesigned {
+  width:100% !important;
+  min-width:1320px !important;
+  table-layout:fixed !important;
+  font-size:13px !important;
+}
+.trade-terminal-table-panel-redesigned .trade-terminal-table-redesigned th {
+  padding:10px 8px !important;
+  font-size:12px !important;
+}
+.trade-terminal-table-panel-redesigned .trade-terminal-table-redesigned td {
+  padding:8px !important;
+  font-size:13px !important;
+}
+.trade-terminal-table-panel-redesigned .trade-terminal-table-redesigned .trade-symbol-link {
+  font-size:14px !important;
+}
+.trade-terminal-table-panel-redesigned .trade-terminal-table-redesigned .trade-close-button {
+  font-size:12px !important;
+}
