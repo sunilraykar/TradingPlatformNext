@@ -49,7 +49,8 @@ export default function SwingAccumulation({ api }) {
     setSaving(true);
     setError('');
     try {
-      await api('/accumulation/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
+      const csrf = document.cookie.split(';').map((item) => item.trim()).find((item) => item.startsWith('tp_csrf='))?.slice('tp_csrf='.length) || '';
+      await api('/accumulation/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': decodeURIComponent(csrf) }, body: JSON.stringify(patch) });
       await refresh();
     } catch (err) {
       setError(err.message || 'Unable to save accumulation settings.');
@@ -65,8 +66,9 @@ export default function SwingAccumulation({ api }) {
     setSaving(true);
     setError('');
     try {
+      const csrf = document.cookie.split(';').map((item) => item.trim()).find((item) => item.startsWith('tp_csrf='))?.slice('tp_csrf='.length) || '';
       await api('/accumulation/symbols/' + encodeURIComponent(normalized), {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': decodeURIComponent(csrf) },
         body: JSON.stringify({ enabled: sipEnabled, mode: sipMode, value: Number(sipValue) }),
       });
       setSymbol('');
@@ -82,7 +84,7 @@ export default function SwingAccumulation({ api }) {
   const armLive = () => {
     if (!window.confirm('This enables automatic LIVE Kite CNC BUY orders after Support reclaim and all validations. Continue?')) return;
     if (window.prompt('Type ENABLE LIVE ACCUMULATION to arm live execution:') !== 'ENABLE LIVE ACCUMULATION') return;
-    saveGlobal({ enabled: true, liveArmed: true, paused: false });
+    saveGlobal({ enabled: true, liveArmed: true, paused: false, confirmation_text: 'ENABLE LIVE ACCUMULATION' });
   };
 
   const pause = () => saveGlobal({ paused: true, liveArmed: false });
@@ -132,8 +134,15 @@ export default function SwingAccumulation({ api }) {
         </div>
       </section>
       <section className="panel" style={{ marginTop: 16 }}>
-        <div className="panel-header"><div><h2>Execution Controls</h2><div className="kite-data-subtitle">Live execution is disarmed by default.</div></div></div>
+        <div className="panel-header"><div><h2>Execution Controls</h2><div className="kite-data-subtitle">Live execution is disarmed by default. Daily limits are mandatory before an order can be placed.</div></div></div>
         <div className="actions">
+          <button type="button" className="button secondary" disabled={saving} onClick={() => {
+            const investment = window.prompt('Maximum total accumulation investment per day (₹):', String(settings.maxDailyInvestment || ''));
+            if (investment === null) return;
+            const quantity = window.prompt('Maximum total accumulation quantity per day:', String(settings.maxDailyQuantity || ''));
+            if (quantity === null) return;
+            saveGlobal({ maxDailyInvestment: Number(investment), maxDailyQuantity: Number(quantity) });
+          }}>Set Daily Limits</button>
           {!settings.liveArmed && <button type="button" className="button primary" disabled={saving} onClick={armLive}>Enable Live Accumulation</button>}
           {settings.liveArmed && <button type="button" className="button danger" disabled={saving} onClick={pause}>Pause / Disarm</button>}
           {settings.paused && <button type="button" className="button secondary" disabled={saving} onClick={() => saveGlobal({ paused: false })}>Resume Monitoring</button>}
