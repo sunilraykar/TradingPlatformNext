@@ -4399,3 +4399,22 @@ select,input,textarea{
 .trade-terminal-table-panel-redesigned .trade-terminal-table-redesigned .trade-close-button {
   font-size:12px !important;
 }
+
+.trade-terminal-search {
+  display:flex;
+  flex:1 1 220px;
+  flex-direction:column;
+  gap:5px;
+  min-width:190px;
+}
+.trade-terminal-search input {
+  width:100%;
+  min-height:36px;
+  padding:7px 11px;
+  border:1px solid var(--ui-border,#334155);
+  border-radius:7px;
+  background:var(--ui-surface-inset,#111c2d);
+  color:var(--ui-text-strong,#f1f5fc);
+  font:inherit;
+}
+.trade-terminal-search input::placeholder { color:var(--ui-muted,#94a3b8); }
