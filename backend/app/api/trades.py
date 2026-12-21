@@ -30,6 +30,17 @@ def get_terminal_pnl_calendar(year: int = Query(ge=2000, le=2100)) -> dict[str, 
     return get_terminal_pnl_calendar(year)
 
 
+@router.get("/pnl/calendar/{trading_date}/trades")
+def get_terminal_pnl_calendar_trades(trading_date: str) -> dict[str, Any]:
+    """Return the Trading Terminal records closed on the selected IST date."""
+    from app.services.terminal_pnl_calendar import get_terminal_pnl_calendar_trades
+
+    try:
+        return get_terminal_pnl_calendar_trades(trading_date)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
 
 def ensure_live_exit_schema() -> None:
     """Create the durable one-exit-attempt guard for manually closed LIVE trades."""
