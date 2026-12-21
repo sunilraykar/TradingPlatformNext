@@ -637,3 +637,43 @@ def test_paper_close_calculates_gross_realized_pnl_for_buy_and_sell(monkeypatch)
             "average_exit_price": exit_price, "exit_reason": "Test close",
         })
         assert closed["gross_realized_pnl"] == expected
+
+
+def test_idempotency_key_blocks_only_active_trade_and_allows_reentry_after_close(monkeypatch):
+    _mock_empty_strategy_settings(monkeypatch)
+    monkeypatch.setattr(trade_terminal, "_persist", lambda *args, **kwargs: None)
+    monkeypatch.setattr(trade_terminal, "publish", lambda event: None)
+    trade_terminal._cache.clear()
+    trade_terminal._dirty.clear()
+
+    payload = {
+        "idempotency_key": "123456789",
+        "execution_mode": "PAPER",
+        "source": "SWING",
+        "instrument_symbol": "ABCAPITAL",
+        "instrument_token": 123456789,
+        "direction": "BUY",
+        "quantity": 1,
+        "entry_price": 100.0,
+    }
+
+    first = trade_terminal.create_trade(payload)
+    duplicate = trade_terminal.create_trade(payload)
+    assert duplicate["trade_id"] == first["trade_id"]
+    assert len(trade_terminal._cache) == 1
+
+    closed = trade_terminal.update_trade(first["trade_id"], {
+        "status": "CLOSED",
+        "exit_price": 105.0,
+        "exit_reason": "Test close",
+    })
+    assert closed["status"] == "CLOSED"
+
+    second = trade_terminal.create_trade(payload)
+    assert second["trade_id"] != first["trade_id"]
+    assert second["status"] == "OPEN"
+    assert trade_terminal.get_trade(first["trade_id"])["status"] == "CLOSED"
+    assert len(trade_terminal._cache) == 2
+
+    trade_terminal._cache.clear()
+    trade_terminal._dirty.clear()
