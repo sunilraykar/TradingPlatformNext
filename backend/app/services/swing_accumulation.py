@@ -325,7 +325,8 @@ def _execute(opportunity: dict[str, Any], holding: dict[str, Any],
         _update_opportunity(symbol, state="ORDER_SUBMITTED", order_id=str(order_id),
                             order_status="OPEN", order_quantity=quantity)
         _event(int(opportunity["id"]), symbol, "OPEN", quantity, str(order_id),
-               message="Kite accepted CNC BUY order", payload={"tag": tag, "price_reference": price})
+               average=price, message="Kite accepted CNC BUY order",
+               payload={"tag": tag, "price_reference": price})
     except Exception as exc:
         # Never blindly retry an ambiguous live order submission.
         _update_opportunity(symbol, state="SUBMISSION_UNKNOWN", order_status="SUBMISSION_UNKNOWN")
