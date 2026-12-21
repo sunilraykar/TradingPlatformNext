@@ -15,6 +15,7 @@ function PnlCalendar({ api }) {
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth());
   const [view, setView] = useState('month');
+  const [quarterIndex, setQuarterIndex] = useState(Math.floor(today.getMonth() / 3));
   const [daily, setDaily] = useState([]);
   const [missingPnlTrades, setMissingPnlTrades] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -131,16 +132,25 @@ function PnlCalendar({ api }) {
       .pnl-calendar-compact .pnl-month-calendar{width:min(100%,820px);height:auto;min-height:0;margin:0 auto;display:grid;grid-template-rows:20px repeat(6,49px);grid-auto-rows:49px;align-content:start;align-items:stretch;gap:3px;padding:9px 10px;box-sizing:border-box}
       .pnl-calendar-compact .pnl-day-cell{min-height:49px;height:49px;padding:5px 7px;gap:2px}
       .pnl-calendar-compact .pnl-year-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:10px}
-      .pnl-calendar-compact .pnl-quarter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px}
-      .pnl-calendar-compact .pnl-quarter-card{min-width:0;padding:12px;border:1px solid var(--line,#334155);border-radius:8px;background:var(--panel-soft,rgba(30,41,59,.35))}
-      .pnl-calendar-compact .pnl-quarter-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:9px;border-bottom:1px solid var(--line,#334155)}
-      .pnl-calendar-compact .pnl-quarter-head strong{font-size:14px}
-      .pnl-calendar-compact .pnl-quarter-months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:9px}
-      .pnl-calendar-compact .pnl-quarter-month{min-width:0;padding:8px;border:1px solid var(--line,#334155);border-radius:6px;background:transparent;color:inherit;text-align:left;cursor:pointer}
-      .pnl-calendar-compact .pnl-quarter-month strong,.pnl-calendar-compact .pnl-quarter-month b,.pnl-calendar-compact .pnl-quarter-month small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-      .pnl-calendar-compact .pnl-quarter-month b{margin:5px 0;font-size:12px}
-      .pnl-calendar-compact .pnl-quarter-month small{font-size:10px;color:var(--muted,#94a3b8)}
-      .pnl-calendar-compact .pnl-quarter-month:hover{border-color:var(--ui-accent,#4b9bff)}
+      .pnl-calendar-compact .pnl-quarter-view{padding:10px}
+      .pnl-calendar-compact .pnl-quarter-tabs{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}
+      .pnl-calendar-compact .pnl-quarter-tab{padding:6px 12px;border:1px solid var(--line,#334155);border-radius:6px;background:transparent;color:inherit;cursor:pointer}
+      .pnl-calendar-compact .pnl-quarter-tab.active{border-color:var(--ui-accent,#4b9bff);background:rgba(59,130,246,.16)}
+      .pnl-calendar-compact .pnl-quarter-summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 11px;margin-bottom:10px;border:1px solid var(--line,#334155);border-radius:7px}
+      .pnl-calendar-compact .pnl-quarter-months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+      .pnl-calendar-compact .pnl-quarter-month{min-width:0;padding:9px;border:1px solid var(--line,#334155);border-radius:7px;background:var(--panel-soft,rgba(30,41,59,.25))}
+      .pnl-calendar-compact .pnl-quarter-month-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px}
+      .pnl-calendar-compact .pnl-quarter-month-head strong{font-size:12px}
+      .pnl-calendar-compact .pnl-quarter-month-head b{font-size:11px}
+      .pnl-calendar-compact .pnl-quarter-weekdays,.pnl-calendar-compact .pnl-quarter-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+      .pnl-calendar-compact .pnl-quarter-weekdays{margin-bottom:4px}
+      .pnl-calendar-compact .pnl-quarter-weekdays span{text-align:center;font-size:9px;color:var(--muted,#94a3b8)}
+      .pnl-calendar-compact .pnl-quarter-day{display:flex;align-items:center;justify-content:center;min-width:0;height:26px;padding:0;border:1px solid transparent;border-radius:4px;background:rgba(100,116,139,.10);color:inherit;font-size:10px;cursor:pointer}
+      .pnl-calendar-compact .pnl-quarter-day.blank{visibility:hidden;pointer-events:none}
+      .pnl-calendar-compact .pnl-quarter-day.profit{background:#c8ead7;color:#14532d}
+      .pnl-calendar-compact .pnl-quarter-day.loss{background:#f8dede;color:#7f1d1d}
+      .pnl-calendar-compact .pnl-quarter-day.selected{outline:2px solid var(--ui-accent,#4b9bff);outline-offset:1px}
+      .pnl-calendar-compact .pnl-quarter-day.today{font-weight:800;text-decoration:underline}
       .pnl-calendar-compact .pnl-year-month{min-width:0;padding:8px}
       .pnl-calendar-compact .pnl-year-month-head{gap:4px;align-items:flex-start;flex-direction:column}
       .pnl-calendar-compact .pnl-mini-calendar{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:6px 0}
@@ -159,8 +169,8 @@ function PnlCalendar({ api }) {
       .pnl-calendar-compact .pnl-trades-table td:last-child,.pnl-calendar-compact .pnl-trades-table th:last-child{text-align:right}
       .pnl-calendar-compact .pnl-trade-mode{font-size:9px;font-weight:750;padding:2px 5px;border-radius:4px;background:#26374d}
       @media(max-width:1100px){.pnl-calendar-compact .pnl-year-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-      @media(max-width:760px){.pnl-calendar-compact .pnl-quarter-grid{grid-template-columns:1fr}}
-      @media(max-width:560px){.pnl-calendar-compact .pnl-year-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pnl-calendar-compact .pnl-quarter-months{gap:4px}.pnl-calendar-compact .pnl-quarter-month{padding:6px}.pnl-calendar-compact .pnl-day-cell{min-height:43px;height:43px;padding:4px}}
+      @media(max-width:900px){.pnl-calendar-compact .pnl-quarter-months{grid-template-columns:1fr}}
+      @media(max-width:560px){.pnl-calendar-compact .pnl-year-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pnl-calendar-compact .pnl-quarter-months{gap:7px}.pnl-calendar-compact .pnl-quarter-month{padding:6px}.pnl-calendar-compact .pnl-quarter-day{height:23px}.pnl-calendar-compact .pnl-day-cell{min-height:43px;height:43px;padding:4px}}
     `}</style>
     <header className="pnl-page-heading">
       <div><div className="pnl-eyebrow">PERFORMANCE / TRADING TERMINAL</div><h1>P&amp;L Calendar</h1><p>Daily gross realised profit and loss · Paper and live terminal trades</p></div>
@@ -206,21 +216,41 @@ function PnlCalendar({ api }) {
           })}
         </div>
         <div className="pnl-calendar-legend"><span>Loss</span><i className="loss intensity-1"/><i className="loss intensity-2"/><i className="loss intensity-3"/><i className="loss intensity-4"/><span className="pnl-legend-gap">Profit</span><i className="profit intensity-1"/><i className="profit intensity-2"/><i className="profit intensity-3"/><i className="profit intensity-4"/></div>
-      </> : view === 'quarter' ? <div className="pnl-quarter-grid">
-        {quarters.map((quarter) => <section className="pnl-quarter-card" key={quarter.label}>
-          <div className="pnl-quarter-head">
-            <strong>{quarter.label} · {MONTHS[quarter.index * 3].slice(0, 3)}–{MONTHS[quarter.index * 3 + 2].slice(0, 3)}</strong>
-            <b className={quarter.total > 0 ? 'positive' : quarter.total < 0 ? 'negative' : ''}>{money(quarter.total)}</b>
-          </div>
-          <div className="pnl-quarter-months">
-            {quarter.months.map((item) => <button type="button" className="pnl-quarter-month" key={item.name} onClick={() => { setMonth(item.index); setView('month'); setSelectedDate(null); }}>
-              <strong>{item.name.slice(0, 3)}</strong>
-              <b className={item.total > 0 ? 'positive' : item.total < 0 ? 'negative' : ''}>{item.rows.length ? money(item.total) : '—'}</b>
-              <small>{item.rows.length} trading days</small>
-            </button>)}
-          </div>
-        </section>)}
-        {!quarters.length && <div className="pnl-calendar-empty">No closed Trading Terminal trades recorded for this year.</div>}
+      </> : view === 'quarter' ? <div className="pnl-quarter-view">
+        <div className="pnl-quarter-tabs" role="group" aria-label="Select quarter">
+          {[0, 1, 2, 3].map((index) => <button type="button" key={index} className={'pnl-quarter-tab' + (quarterIndex === index ? ' active' : '')} aria-pressed={quarterIndex === index} onClick={() => { setQuarterIndex(index); setSelectedDate(null); }}>Q{index + 1}</button>)}
+        </div>
+        {(() => {
+          const quarter = [0, 1, 2, 3][quarterIndex];
+          const quarterMonths = yearMonths.slice(quarter * 3, quarter * 3 + 3);
+          const quarterTotal = quarterMonths.reduce((sum, item) => sum + item.total, 0);
+          const quarterTradeDays = quarterMonths.reduce((sum, item) => sum + item.rows.length, 0);
+          return <>
+            <div className="pnl-quarter-summary"><strong>Q{quarter + 1} · {MONTHS[quarter * 3]} – {MONTHS[quarter * 3 + 2]} {year}</strong><span className={quarterTotal > 0 ? 'positive' : quarterTotal < 0 ? 'negative' : ''}>{money(quarterTotal)}</span><small>{quarterTradeDays} trading days</small></div>
+            <div className="pnl-quarter-months">
+              {quarterMonths.map((item) => {
+                const count = new Date(year, item.index + 1, 0).getDate();
+                const offset = mondayOffset(new Date(year, item.index, 1));
+                const cells = [...Array(offset).fill(null), ...Array.from({ length: count }, (_, day) => day + 1)];
+                return <section className="pnl-quarter-month" key={item.name}>
+                  <div className="pnl-quarter-month-head"><strong>{item.name}</strong><b className={item.total > 0 ? 'positive' : item.total < 0 ? 'negative' : ''}>{item.rows.length ? money(item.total) : '—'}</b></div>
+                  <div className="pnl-quarter-weekdays">{WEEKDAYS.map((day) => <span key={day}>{day.slice(0, 1)}</span>)}</div>
+                  <div className="pnl-quarter-days">
+                    {cells.map((day, cellIndex) => {
+                      if (day === null) return <span className="pnl-quarter-day blank" key={'blank-' + cellIndex}>·</span>;
+                      const key = dateKey(year, item.index, day);
+                      const record = byDate.get(key);
+                      const pnl = Number(record?.gross_realized_pnl || 0);
+                      const tone = record ? pnl > 0 ? 'profit' : pnl < 0 ? 'loss' : '' : '';
+                      return <button type="button" key={key} className={'pnl-quarter-day ' + tone + (selectedDate === key ? ' selected' : '') + (key === dateKey(today.getFullYear(), today.getMonth(), today.getDate()) ? ' today' : '')} title={record ? key + ' · ' + money(pnl) : key} aria-pressed={selectedDate === key} onClick={() => setSelectedDate(key)}>{day}</button>;
+                    })}
+                  </div>
+                  <small>{item.rows.length} trading days</small>
+                </section>;
+              })}
+            </div>
+          </>;
+        })()}
       </div> : <div className="pnl-year-grid">
         {yearMonths.filter(({ rows }) => rows.length > 0).map(({ name, index, rows, total }) => {
           const max = Math.max(0, ...rows.map((row) => Math.abs(Number(row.gross_realized_pnl || 0))));
