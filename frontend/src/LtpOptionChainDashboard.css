@@ -3652,3 +3652,45 @@
 @media (max-width: 760px) {
   .ltp-chart-panel .ltp-intelligence-groups { grid-template-columns: 1fr !important; }
 }
+
+
+/* Open and closed terminal trades are shown one tab at a time. */
+.ltp-trade-tabs {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  margin:8px 0 7px;
+  padding-bottom:6px;
+  border-bottom:1px solid #2b405a;
+}
+.ltp-trade-tabs button {
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:7px 12px;
+  border:1px solid #304761;
+  border-radius:5px;
+  color:#9eb1c9;
+  background:#102138;
+  font-size:11px;
+  font-weight:800;
+  cursor:pointer;
+}
+.ltp-trade-tabs button.active {
+  border-color:#3978a8;
+  color:#f2f7ff;
+  background:#1b4569;
+  box-shadow:inset 0 -2px 0 #55b5f2;
+}
+.ltp-trade-tabs button b {
+  display:inline-flex;
+  min-width:18px;
+  height:17px;
+  align-items:center;
+  justify-content:center;
+  padding:0 5px;
+  border-radius:4px;
+  color:#dff4ff;
+  background:#1d5684;
+  font-size:9px;
+}
