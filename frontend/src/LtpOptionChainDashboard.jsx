@@ -317,6 +317,7 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
 
   useEffect(() => {
     let active = true;
+    setSelectedTradeContract('ALL');
     const loadSymbolTrades = async () => {
       try {
         setSymbolTradesLoading(true);
@@ -332,7 +333,6 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
     loadSymbolTrades();
     const timer = window.setInterval(loadSymbolTrades, 10000);
     return () => { active = false; window.clearInterval(timer); };
-    setSelectedTradeContract('ALL');
   }, [symbol]);
 
   const openSymbolOptionChain = (nextSymbol) => {
