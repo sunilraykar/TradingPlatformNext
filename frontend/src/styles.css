@@ -4342,8 +4342,8 @@ select,input,textarea{
   font-weight:750;
   white-space:nowrap;
 }
-.trade-strategy-badge.autotr ender { background:#123a5b; border-color:#1679bd; color:#8acbff; }
-.trade-terminal-table-redesigned .trade-strategy-badge.autotr ender { background:#123a5b; border-color:#1679bd; color:#8acbff; }
+.trade-strategy-badge.autotrender { background:#123a5b; border-color:#1679bd; color:#8acbff; }
+.trade-terminal-table-redesigned .trade-strategy-badge.autotrender { background:#123a5b; border-color:#1679bd; color:#8acbff; }
 .trade-terminal-table-redesigned .trade-strategy-badge.swing { background:#34205c; border-color:#7544ba; color:#d8b8ff; }
 .trade-terminal-table-redesigned .trade-strategy-badge.manual_kite { background:#493712; border-color:#a77b20; color:#ffe09a; }
 .trade-terminal-table-redesigned .trade-direction-badge.long { background:#105b3b; border-color:#16834d; color:#8df0bd; }
