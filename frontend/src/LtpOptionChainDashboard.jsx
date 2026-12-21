@@ -311,7 +311,7 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
   const [symbolTrades, setSymbolTrades] = useState([]);
   const [symbolTradesLoading, setSymbolTradesLoading] = useState(false);
   const [symbolTradesError, setSymbolTradesError] = useState('');
-  const [symbolTradesTab, setSymbolTradesTab] = useState('OPEN');
+  const [selectedTradeContract, setSelectedTradeContract] = useState('ALL');
   const [activeReversal, setActiveReversal] = useState(null);
   const reversalPopupTimer = useRef(null);
 
@@ -332,6 +332,7 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
     loadSymbolTrades();
     const timer = window.setInterval(loadSymbolTrades, 10000);
     return () => { active = false; window.clearInterval(timer); };
+    setSelectedTradeContract('ALL');
   }, [symbol]);
 
   const openSymbolOptionChain = (nextSymbol) => {
@@ -929,47 +930,68 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
         </section>
       </aside>
     </section>
-    <section className="ltp-symbol-trades" aria-label={`Trading Terminal trades for ${symbol}`} style={{ marginTop: 10, padding: '10px 12px', border: '1px solid var(--border-color, #263449)', borderRadius: 8, background: 'var(--panel-bg, #111b2b)', color: 'var(--text, #e5edf8)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 9 }}>
-          <strong style={{ fontSize: 13 }}>Symbol Trade History</strong>
-          <span style={{ color: 'var(--muted, #8da0bb)', fontSize: 11 }}>{symbol} · Trading Terminal</span>
-          <span style={{ color: 'var(--muted, #8da0bb)', fontSize: 10 }}>Auto refresh 10s</span>
+    <section className="ltp-symbol-trades" aria-label={`Trading Terminal trades for ${symbol}`}>
+      <header className="ltp-symbol-trades-header">
+        <div className="ltp-symbol-trades-title">
+          <h2>Trades – {symbol}</h2>
+          <span>Trading Terminal records</span>
+          <span className="ltp-trades-live"><i /> Auto refresh: 10s</span>
         </div>
-        <div style={{ display: 'flex', gap: 5 }}>
-          {['OPEN', 'CLOSED'].map((tab) => {
-            const count = symbolTrades.filter((trade) => String(trade.status || 'OPEN').toUpperCase() === tab).length;
-            return <button key={tab} type="button" onClick={() => setSymbolTradesTab(tab)} style={{ padding: '4px 11px', borderRadius: 5, border: '1px solid var(--border-color, #34445a)', background: symbolTradesTab === tab ? '#2563eb' : 'transparent', color: '#fff', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>{tab === 'OPEN' ? 'Open' : 'Closed'} ({count})</button>;
-          })}
-        </div>
-      </div>
-      {symbolTradesError && <div style={{ color: '#f87171', fontSize: 11, padding: '6px 0' }}>{symbolTradesError}</div>}
-      {symbolTradesLoading && !symbolTrades.length && <div style={{ color: 'var(--muted, #8da0bb)', fontSize: 11, padding: 8 }}>Loading {symbol} trades…</div>}
-      {!symbolTradesError && !symbolTradesLoading && !symbolTrades.length && <div style={{ color: 'var(--muted, #8da0bb)', fontSize: 11, padding: 8 }}>No Trading Terminal trades found for {symbol}.</div>}
+        <label className="ltp-trade-contract-filter">
+          <span>Instrument</span>
+          <select value={selectedTradeContract} onChange={(event) => setSelectedTradeContract(event.target.value)}>
+            <option value="ALL">All {symbol} contracts</option>
+            {[...new Set(symbolTrades.map((trade) => trade.instrument_symbol || trade.tradingsymbol || trade.symbol).filter(Boolean))].sort().map((contract) => <option key={contract} value={contract}>{contract}</option>)}
+          </select>
+        </label>
+      </header>
+      {symbolTradesError && <div className="ltp-symbol-trades-error">{symbolTradesError}</div>}
+      {symbolTradesLoading && !symbolTrades.length && <div className="ltp-symbol-trades-empty">Loading {symbol} trades…</div>}
       {(() => {
-        const visibleTrades = symbolTrades.filter((trade) => String(trade.status || 'OPEN').toUpperCase() === symbolTradesTab);
+        const selected = selectedTradeContract === 'ALL' ? symbolTrades : symbolTrades.filter((trade) => (trade.instrument_symbol || trade.tradingsymbol || trade.symbol) === selectedTradeContract);
+        const openTrades = selected.filter((trade) => !['CLOSED', 'CANCELLED', 'REJECTED', 'EXPIRED'].includes(String(trade.status || 'OPEN').toUpperCase()));
+        const closedTrades = selected.filter((trade) => String(trade.status || '').toUpperCase() === 'CLOSED');
         const money = (value) => value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? '—' : Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        const dateTime = (value) => value ? new Date(value).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
-        return visibleTrades.length ? <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11, whiteSpace: 'nowrap' }}>
-            <thead><tr>{['Instrument', 'Side', 'Qty', 'Entry', 'Exit / LTP', 'Realised P&L', 'Mode', 'Strategy', 'Updated'].map((label) => <th key={label} style={{ textAlign: 'left', padding: '6px 8px', color: 'var(--muted, #8da0bb)', borderBottom: '1px solid var(--border-color, #34445a)', fontWeight: 700 }}>{label}</th>)}</tr></thead>
-            <tbody>{visibleTrades.map((trade) => {
-              const pnl = trade.net_realized_pnl ?? trade.gross_realized_pnl ?? trade.realized_pnl;
-              const positive = Number(pnl) >= 0;
-              return <tr key={trade.trade_id}>
-                <td style={{ padding: '7px 8px', fontWeight: 700 }}>{trade.instrument_symbol || trade.tradingsymbol || trade.symbol || trade.underlying || '—'}</td>
-                <td style={{ padding: '7px 8px', color: String(trade.direction || trade.transaction_type || '').toUpperCase() === 'BUY' ? '#34d399' : '#f87171' }}>{trade.direction || trade.transaction_type || '—'}</td>
-                <td style={{ padding: '7px 8px' }}>{trade.quantity ?? trade.open_quantity ?? '—'}</td>
-                <td style={{ padding: '7px 8px' }}>{money(trade.entry_price ?? trade.average_price)}</td>
-                <td style={{ padding: '7px 8px' }}>{money(trade.exit_price ?? trade.last_price ?? trade.ltp)}</td>
-                <td style={{ padding: '7px 8px', color: pnl === null || pnl === undefined ? 'var(--muted, #8da0bb)' : positive ? '#34d399' : '#f87171', fontWeight: 700 }}>{money(pnl)}</td>
-                <td style={{ padding: '7px 8px' }}>{trade.execution_mode || '—'}</td>
-                <td style={{ padding: '7px 8px' }}>{trade.strategy || trade.source || '—'}</td>
-                <td style={{ padding: '7px 8px' }}>{dateTime(trade.updated_at || trade.closed_at || trade.created_at)}</td>
-              </tr>;
-            })}</tbody>
-          </table>
-        </div> : <div style={{ color: 'var(--muted, #8da0bb)', fontSize: 11, padding: 8 }}>{symbolTradesTab === 'OPEN' ? 'No open trades for this symbol.' : 'No closed trades for this symbol.'}</div>;
+        const dateTime = (value) => value ? new Date(value).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
+        const pnlClass = (value) => value === null || value === undefined ? 'muted' : Number(value) >= 0 ? 'positive' : 'negative';
+        const mode = (trade) => <span className={`ltp-trade-mode ${String(trade.execution_mode || 'PAPER').toLowerCase()}`}>{trade.execution_mode || 'PAPER'}</span>;
+        const side = (trade) => <span className={`ltp-trade-side ${String(trade.direction || '').toLowerCase()}`}>{trade.direction || '—'}</span>;
+        const instrument = (trade) => trade.instrument_symbol || trade.tradingsymbol || trade.symbol || '—';
+        return <>
+          <div className="ltp-symbol-trades-section-heading"><h3>Open Trades <b>{openTrades.length}</b></h3><span>Unrealised P&amp;L · Live LTP</span></div>
+          <div className="ltp-symbol-trades-table-wrap">
+            <table className="ltp-symbol-trades-table">
+              <thead><tr>{['Mode', 'Instrument', 'Side', 'Qty', 'Entry', 'LTP', 'P&L (Unrealised)', 'Strategy / Source', 'Open Time'].map((label) => <th key={label}>{label}</th>)}</tr></thead>
+              <tbody>{openTrades.map((trade) => {
+                const pnl = trade.unrealized_pnl ?? trade.unrealizedPnL;
+                return <tr key={trade.trade_id}>
+                  <td>{mode(trade)}</td><td className="instrument">{instrument(trade)}</td><td>{side(trade)}</td>
+                  <td>{trade.open_quantity ?? trade.quantity ?? '—'}</td><td>{money(trade.entry_price)}</td>
+                  <td>{money(trade.last_price ?? trade.ltp ?? trade.current_price)}</td>
+                  <td className={`ltp-trade-pnl ${pnlClass(pnl)}`}>{money(pnl)}</td>
+                  <td>{trade.strategy || trade.source || '—'}</td><td>{dateTime(trade.created_at)}</td>
+                </tr>;
+              })}{!openTrades.length && <tr><td colSpan="9" className="ltp-symbol-trades-empty">{symbolTradesError ? 'Open trades unavailable.' : 'No open trades for this selection.'}</td></tr>}</tbody>
+            </table>
+          </div>
+          <div className="ltp-symbol-trades-section-heading closed"><h3>Closed Trades <b>{closedTrades.length}</b></h3><span>Realised P&amp;L · Completed positions</span></div>
+          <div className="ltp-symbol-trades-table-wrap">
+            <table className="ltp-symbol-trades-table">
+              <thead><tr>{['Mode', 'Instrument', 'Side', 'Qty', 'Entry', 'Exit', 'Realised P&L', 'Strategy / Source', 'Exit Reason', 'Close Time'].map((label) => <th key={label}>{label}</th>)}</tr></thead>
+              <tbody>{closedTrades.map((trade) => {
+                const pnl = trade.net_realized_pnl ?? trade.gross_realized_pnl ?? trade.realized_pnl;
+                return <tr key={trade.trade_id}>
+                  <td>{mode(trade)}</td><td className="instrument">{instrument(trade)}</td><td>{side(trade)}</td>
+                  <td>{trade.closed_quantity ?? trade.quantity ?? '—'}</td><td>{money(trade.entry_price)}</td>
+                  <td>{money(trade.average_exit_price ?? trade.exit_price)}</td>
+                  <td className={`ltp-trade-pnl ${pnlClass(pnl)}`}>{money(pnl)}</td>
+                  <td>{trade.strategy || trade.source || '—'}</td><td className="ltp-trade-exit-reason">{trade.exit_reason || trade.exit_method || '—'}</td><td>{dateTime(trade.closed_at || trade.updated_at)}</td>
+                </tr>;
+              })}{!closedTrades.length && <tr><td colSpan="10" className="ltp-symbol-trades-empty">{symbolTradesError ? 'Closed trades unavailable.' : 'No closed trades for this selection.'}</td></tr>}</tbody>
+            </table>
+          </div>
+          <footer className="ltp-symbol-trades-footer">Source: Trading Terminal only · Includes PAPER and LIVE trades · Refreshes automatically every 10 seconds</footer>
+        </>;
       })()}
     </section>
     </>}
