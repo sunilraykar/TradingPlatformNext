@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import TradeTerminal from './TradeTerminal.jsx';
 import LtpOptionChainDashboard from './LtpOptionChainDashboard.jsx';
 import PnlCalendar from './PnlCalendar.jsx';
+import SwingAccumulation from './SwingAccumulation.jsx';
 import Sessions from './auth/Sessions.jsx';
 import UserAccess from './auth/UserAccess.jsx';
 
@@ -2654,6 +2655,7 @@ export default function App({ user = null, onSignOut }) {
         <button type="button" className={applicationTab === 'autotrender' ? 'active' : ''} onClick={() => navigateApp({ applicationTab: 'autotrender' })}>AutoTrender</button>
         <button type="button" className={applicationTab === 'option-chain' ? 'active' : ''} onClick={() => navigateApp({ applicationTab: 'option-chain' })}>Market Intelligence</button>
         <button type="button" className={applicationTab === 'kite' ? 'active' : ''} onClick={() => navigateApp({ applicationTab: 'kite' })}>Kite</button>
+        <button type="button" className={applicationTab === 'accumulation' ? 'active' : ''} onClick={() => navigateApp({ applicationTab: 'accumulation' })}>Accumulation</button>
         <button type="button" className={applicationTab === 'pnl-calendar' ? 'active' : ''} onClick={() => navigateApp({ applicationTab: 'pnl-calendar' })}>P&amp;L Calendar</button>
         {user?.role !== 'VIEWER' && <button type="button" className={applicationTab === 'trades' ? 'active' : ''} onClick={() => navigateApp({ applicationTab: 'trades' })}>Trade Terminal</button>}
         {user?.role === 'SUPER_ADMIN' && <button type="button" className={applicationTab === 'settings' ? 'active' : ''} onClick={() => navigateApp({ applicationTab: 'settings' })}>Settings</button>}
@@ -2686,7 +2688,7 @@ export default function App({ user = null, onSignOut }) {
         <button type="button" className="button primary" onClick={reconnectKite} disabled={kiteReconnecting || kiteResetting}>{kiteReconnecting ? 'Waiting for Kite login…' : 'Login with Kite'}</button>
       </div>}
 
-      {applicationTab === 'pnl-calendar' ? <PnlCalendar api={api} /> : applicationTab === 'settings' ? <SettingsPanel /> : applicationTab === 'trades' ? <TradeTerminal onUnderlyingSelect={openAutoTrenderUnderlying} onOpenOptionChain={openTradeOptionChain} /> : applicationTab === 'option-chain' ? <LtpOptionChainDashboard initialSymbol={selectedOptionChainSymbol} /> : applicationTab === 'autotrender' ? (autotrenderView === 'historical' ? <AutoTrenderHistoricalData autotrenderView={autotrenderView} navigateApp={navigateApp} mins={mins} autotrendSettings={autotrendSettings} /> : <>
+      {applicationTab === 'pnl-calendar' ? <PnlCalendar api={api} /> : applicationTab === 'accumulation' ? <SwingAccumulation api={api} /> : applicationTab === 'settings' ? <SettingsPanel /> : applicationTab === 'trades' ? <TradeTerminal onUnderlyingSelect={openAutoTrenderUnderlying} onOpenOptionChain={openTradeOptionChain} /> : applicationTab === 'option-chain' ? <LtpOptionChainDashboard initialSymbol={selectedOptionChainSymbol} /> : applicationTab === 'autotrender' ? (autotrenderView === 'historical' ? <AutoTrenderHistoricalData autotrenderView={autotrenderView} navigateApp={navigateApp} mins={mins} autotrendSettings={autotrendSettings} /> : <>
       <section className="control-panel">
         <div className="index-switch" aria-label="Select index">
           <button type="button" className={showAllIndices ? 'selected' : ''} onClick={() => navigateApp({ showAllIndices: true })}>Dashboard</button>
