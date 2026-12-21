@@ -3434,3 +3434,200 @@
   line-height: 1.05 !important;
   font-weight: 500 !important;
 }
+
+
+/* Symbol trade history below the option-chain/chart workspace */
+.ltp-symbol-trades {
+  margin-top: 10px;
+  padding: 10px 12px 8px;
+  border: 1px solid #34465f;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #102139 0%, #0b192b 100%);
+  color: #e7eef8;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, .18);
+}
+.ltp-symbol-trades-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.ltp-symbol-trades-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ltp-symbol-trades-title h2 {
+  margin: 0;
+  color: #f3f7ff;
+  font-size: 15px;
+  font-weight: 800;
+}
+.ltp-symbol-trades-title > span {
+  color: #9aacc4;
+  font-size: 10px;
+}
+.ltp-trades-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border: 1px solid #263f51;
+  border-radius: 5px;
+  color: #a9c1d4 !important;
+  background: #10283a;
+}
+.ltp-trades-live i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2dd48b;
+  box-shadow: 0 0 7px rgba(45, 212, 139, .6);
+}
+.ltp-trade-contract-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 7px;
+  border: 1px solid #30445e;
+  border-radius: 6px;
+  background: #0c1a2b;
+}
+.ltp-trade-contract-filter span {
+  color: #9aacc4;
+  font-size: 10px;
+  font-weight: 700;
+}
+.ltp-trade-contract-filter select {
+  max-width: min(310px, 55vw);
+  border: 0;
+  outline: 0;
+  color: #f0f5ff;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 700;
+}
+.ltp-symbol-trades-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 7px 0 4px;
+}
+.ltp-symbol-trades-section-heading h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: #dce9f8;
+  font-size: 12px;
+  font-weight: 800;
+}
+.ltp-symbol-trades-section-heading h3 b {
+  display: inline-flex;
+  min-width: 19px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  border-radius: 5px;
+  color: #dff4ff;
+  background: #1d5684;
+  font-size: 10px;
+}
+.ltp-symbol-trades-section-heading > span {
+  color: #8298b2;
+  font-size: 10px;
+}
+.ltp-symbol-trades-section-heading.closed { margin-top: 10px; }
+.ltp-symbol-trades-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #2b405a;
+  border-radius: 6px;
+}
+.ltp-symbol-trades-table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  color: #e4edf9;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.ltp-symbol-trades-table th {
+  padding: 6px 8px;
+  border-bottom: 1px solid #3a506a;
+  background: #172b43;
+  color: #aebfd4;
+  text-align: left;
+  font-size: 10px;
+  font-weight: 800;
+}
+.ltp-symbol-trades-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(65, 88, 115, .45);
+  background: rgba(20, 39, 61, .72);
+  font-variant-numeric: tabular-nums;
+}
+.ltp-symbol-trades-table tbody tr:last-child td { border-bottom: 0; }
+.ltp-symbol-trades-table tbody tr:hover td { background: #1b3552; }
+.ltp-symbol-trades-table td.instrument { color: #f2f7ff; font-weight: 800; }
+.ltp-trade-mode {
+  display: inline-block;
+  padding: 2px 5px;
+  border: 1px solid #37618a;
+  border-radius: 4px;
+  color: #b9dcff;
+  background: #17395a;
+  font-size: 9px;
+  font-weight: 800;
+}
+.ltp-trade-mode.live {
+  border-color: #a75d32;
+  color: #ffc18b;
+  background: #482b20;
+}
+.ltp-trade-side {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #9af0bd;
+  background: rgba(22, 125, 76, .25);
+  font-size: 9px;
+  font-weight: 900;
+}
+.ltp-trade-side.sell {
+  color: #ffb1b1;
+  background: rgba(157, 48, 58, .25);
+}
+.ltp-trade-pnl { font-weight: 900; }
+.ltp-trade-pnl.positive { color: #36e78c; }
+.ltp-trade-pnl.negative { color: #ff777f; }
+.ltp-trade-pnl.muted { color: #8da0b8; }
+.ltp-trade-exit-reason { max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+.ltp-symbol-trades-empty {
+  padding: 12px !important;
+  color: #8fa4bf !important;
+  text-align: center;
+}
+.ltp-symbol-trades-error {
+  margin: 5px 0;
+  color: #ff8b91;
+  font-size: 11px;
+}
+.ltp-symbol-trades-footer {
+  padding-top: 7px;
+  color: #8195ad;
+  font-size: 9px;
+}
+@media (max-width: 760px) {
+  .ltp-symbol-trades { padding: 9px 8px 7px; }
+  .ltp-symbol-trades-title { gap: 7px; }
+  .ltp-symbol-trades-title h2 { font-size: 13px; }
+  .ltp-trade-contract-filter { width: 100%; justify-content: space-between; }
+  .ltp-trade-contract-filter select { max-width: 72%; }
+  .ltp-symbol-trades-section-heading > span { text-align: right; }
+}
