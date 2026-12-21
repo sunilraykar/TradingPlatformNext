@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import text
 
 from app.db.session import get_engine
+from app.providers.kite.client import KiteProviderError
 from app.providers.kite.registry import get_kite_provider
 from app.services.swing_trade_worker import get_swing_snapshot
 
@@ -327,7 +328,7 @@ def _execute(opportunity: dict[str, Any], holding: dict[str, Any],
         _event(int(opportunity["id"]), symbol, "OPEN", quantity, str(order_id),
                average=price, message="Kite accepted CNC BUY order",
                payload={"tag": tag, "price_reference": price})
-    except Exception as exc:
+    except KiteProviderError as exc:
         # Never blindly retry an ambiguous live order submission.
         _update_opportunity(symbol, state="SUBMISSION_UNKNOWN", order_status="SUBMISSION_UNKNOWN")
         _event(int(opportunity["id"]), symbol, "SUBMISSION_UNKNOWN", quantity,
