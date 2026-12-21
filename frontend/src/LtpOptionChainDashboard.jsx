@@ -973,21 +973,12 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
               const pnl = currentValue - investedValue;
               const pnlPercent = investedValue > 0 ? pnl / investedValue * 100 : null;
               return <>
-                <div className="ltp-holdings-value">
-                  <span>Current Value</span>
-                  <strong>₹{fmt(currentValue)}</strong>
-                </div>
-                <div className="ltp-holdings-metrics">
-                  <div><span>Quantity</span><strong>{fmt(quantity, 0)}</strong></div>
-                  <div><span>Avg. Price</span><strong>₹{fmt(averagePrice)}</strong></div>
-                  <div><span>LTP</span><strong>₹{fmt(lastPrice)}</strong></div>
-                  <div><span>Invested</span><strong>₹{fmt(investedValue)}</strong></div>
-                </div>
-                <div className="ltp-holdings-pnl">
-                  <span>Unrealised P&amp;L</span>
-                  <strong className={pnl >= 0 ? 'positive' : 'negative'}>{pnl >= 0 ? '+' : '−'}₹{fmt(Math.abs(pnl))}</strong>
-                  <small className={pnl >= 0 ? 'positive' : 'negative'}>{pnlPercent === null ? '—' : (pnlPercent >= 0 ? '+' : '') + fmt(pnlPercent) + '%'}</small>
-                </div>
+                <div><span>Quantity</span><strong>{fmt(quantity, 0)}</strong></div>
+                <div><span>Avg. Price</span><strong>₹{fmt(averagePrice)}</strong></div>
+                <div><span>LTP</span><strong>₹{fmt(lastPrice)}</strong></div>
+                <div><span>Invested</span><strong>₹{fmt(investedValue)}</strong></div>
+                <div><span>Current Value</span><strong>₹{fmt(currentValue)}</strong></div>
+                <div className="ltp-holdings-pnl"><span>P&amp;L</span><strong className={pnl >= 0 ? 'positive' : 'negative'}>{pnl >= 0 ? '+' : '−'}₹{fmt(Math.abs(pnl))}</strong><small>{pnlPercent === null ? '—' : (pnlPercent >= 0 ? '+' : '') + fmt(pnlPercent) + '%'}</small></div>
               </>;
             })()}
           </article>
