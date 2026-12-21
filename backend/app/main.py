@@ -10,10 +10,8 @@ from fastapi.responses import JSONResponse
 from app.api.account import router as account_router
 from app.api.accumulation import router as accumulation_router
 from app.api.apiplatform_auth import router as apiplatform_auth_router
-from app.api.apiplatform_blast import (
-    router as apiplatform_blast_router,
-    run_idaddy_blast_refresh_scheduler,
-)
+from app.api.apiplatform_blast import router as apiplatform_blast_router
+from app.api.apiplatform_blast import run_idaddy_blast_refresh_scheduler
 from app.api.apiplatform_option_chain import router as apiplatform_option_chain_router
 from app.api.apiplatform_swing import router as apiplatform_swing_router
 from app.api.auth import router as auth_router
@@ -23,10 +21,11 @@ from app.api.kite_instruments import router as kite_instruments_router
 from app.api.notifications import router as notifications_router
 from app.api.routes import router
 from app.api.subscription_test import router as subscription_test_router
-from app.api.telegram import router as telegram_router
-from app.api.trades import ensure_live_exit_schema, router as trades_router
-from app.api.system_logs import router as system_logs_router
 from app.api.system_logs import ensure_logs_schema, record_event
+from app.api.system_logs import router as system_logs_router
+from app.api.telegram import router as telegram_router
+from app.api.trades import ensure_live_exit_schema
+from app.api.trades import router as trades_router
 from app.auth.security import get_session_user, verify_csrf_token
 from app.core.config import get_settings
 from app.core.logging import configure_logging
@@ -47,11 +46,11 @@ from app.services import (
     live_market_data,
     notification_scheduler,
     paper_option_market_close,
-    system_alerts,
-    swing_trade_worker,
     swing_accumulation,
     swing_cash_oi_worker,
     swing_futures_oi_worker,
+    swing_trade_worker,
+    system_alerts,
     telegram_dispatcher,
     trade_terminal,
 )
