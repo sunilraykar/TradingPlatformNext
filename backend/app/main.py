@@ -1,6 +1,5 @@
 import asyncio
 import logging
-import traceback
 import webbrowser
 from contextlib import asynccontextmanager, suppress
 
