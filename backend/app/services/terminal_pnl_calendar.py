@@ -125,3 +125,54 @@ def get_terminal_pnl_calendar(year: int) -> dict:
         "closed_trades_without_saved_realized_pnl": year_missing,
         "message": None if result else "No closed Trading Terminal trades were found for this year.",
     }
+
+
+
+def get_terminal_pnl_calendar_trades(trading_date: str) -> dict:
+    """Return closed terminal trades for one IST calendar date."""
+    try:
+        from datetime import date as date_type
+        target_date = date_type.fromisoformat(trading_date).isoformat()
+    except (TypeError, ValueError):
+        raise ValueError("Date must be in YYYY-MM-DD format")
+
+    with get_engine().connect() as connection:
+        rows = connection.execute(text("""
+            SELECT execution_mode, payload
+            FROM trade_records
+            WHERE status = 'CLOSED'
+        """)).mappings().all()
+
+    trades = []
+    for row in rows:
+        payload = row["payload"]
+        try:
+            trade = json.loads(payload) if isinstance(payload, str) else payload
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(trade, dict):
+            continue
+        closed_at = _parse_timestamp(trade.get("closed_at"))
+        if closed_at is None or closed_at.date().isoformat() != target_date:
+            continue
+        mode = str(row["execution_mode"] or trade.get("execution_mode") or "").upper()
+        if mode not in {"PAPER", "LIVE"}:
+            continue
+        pnl = _number(trade.get("gross_realized_pnl"))
+        if pnl is None and mode == "PAPER":
+            pnl = _paper_realized_pnl(trade)
+        trades.append({
+            "trade_id": trade.get("trade_id") or trade.get("id"),
+            "execution_mode": mode,
+            "instrument_symbol": trade.get("instrument_symbol") or "—",
+            "direction": str(trade.get("direction") or "—").upper(),
+            "quantity": trade.get("quantity"),
+            "entry_price": trade.get("average_entry_price") or trade.get("entry_price"),
+            "exit_price": trade.get("average_exit_price") or trade.get("exit_price"),
+            "gross_realized_pnl": round(pnl, 2) if pnl is not None else None,
+            "strategy": trade.get("strategy") or trade.get("source") or "—",
+            "closed_at": trade.get("closed_at"),
+            "exit_reason": trade.get("exit_reason") or "—",
+        })
+    trades.sort(key=lambda item: str(item.get("closed_at") or ""), reverse=True)
+    return {"date": target_date, "trades": trades}
