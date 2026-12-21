@@ -2,11 +2,10 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const WEEKDAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-const money = (value, compact = false) => {
+const money = (value) => {
+  if (value === null || value === undefined || value === '') return '—';
   const n = Number(value || 0);
-  const abs = Math.abs(n);
-  const formatted = abs.toLocaleString('en-IN', { maximumFractionDigits: 0 });
-  return (n < 0 ? '−' : n > 0 ? '+' : '') + '₹' + formatted;
+  return (n < 0 ? '−' : n > 0 ? '+' : '') + '₹' + Math.abs(n).toLocaleString('en-IN', { maximumFractionDigits: 0 });
 };
 const dateKey = (year, month, day) => `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 const mondayOffset = (date) => (date.getDay() + 6) % 7;
@@ -22,6 +21,9 @@ function PnlCalendar({ api }) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [selectedDate, setSelectedDate] = useState(null);
+  const [selectedTrades, setSelectedTrades] = useState([]);
+  const [tradesLoading, setTradesLoading] = useState(false);
+  const [tradesError, setTradesError] = useState('');
 
   const load = useCallback(async (quiet = false) => {
     if (!quiet) setLoading(true);
@@ -44,6 +46,22 @@ function PnlCalendar({ api }) {
     const timer = window.setInterval(() => load(true), 60000);
     return () => window.clearInterval(timer);
   }, [load]);
+
+  useEffect(() => {
+    if (!selectedDate) {
+      setSelectedTrades([]);
+      setTradesError('');
+      return;
+    }
+    let active = true;
+    setTradesLoading(true);
+    setTradesError('');
+    api('/trades/pnl/calendar/' + encodeURIComponent(selectedDate) + '/trades')
+      .then((result) => { if (active) setSelectedTrades(Array.isArray(result.trades) ? result.trades : []); })
+      .catch((e) => { if (active) setTradesError(e?.message || 'Unable to load trades for this date.'); })
+      .finally(() => { if (active) setTradesLoading(false); });
+    return () => { active = false; };
+  }, [api, selectedDate]);
 
   const byDate = useMemo(() => new Map(daily.map((row) => [row.date, row])), [daily]);
   const yearMaximum = useMemo(() => Math.max(0, ...daily.map((row) => Math.abs(Number(row.gross_realized_pnl || 0)))), [daily]);
@@ -79,7 +97,33 @@ function PnlCalendar({ api }) {
     return { name, index, rows, total };
   });
 
-  return <main className="pnl-calendar-page">
+  return <main className="pnl-calendar-page pnl-calendar-compact">
+    <style>{`
+      .pnl-calendar-compact .pnl-month-calendar{gap:3px;padding:9px 10px}
+      .pnl-calendar-compact .pnl-weekday{padding:2px 0;font-size:10px}
+      .pnl-calendar-compact .pnl-day-cell{min-height:49px;height:49px;padding:5px 7px;gap:2px}
+      .pnl-calendar-compact .pnl-day-number{font-size:10px;line-height:1}
+      .pnl-calendar-compact .pnl-day-cell strong{font-size:12px;line-height:1.15}
+      .pnl-calendar-compact .pnl-day-cell small{font-size:9px;line-height:1}
+      .pnl-calendar-compact .pnl-year-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:10px}
+      .pnl-calendar-compact .pnl-year-month{min-width:0;padding:8px}
+      .pnl-calendar-compact .pnl-year-month-head{gap:4px;align-items:flex-start;flex-direction:column}
+      .pnl-calendar-compact .pnl-year-month-head strong{font-size:12px}
+      .pnl-calendar-compact .pnl-year-month-head b{font-size:12px}
+      .pnl-calendar-compact .pnl-mini-calendar{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:6px 0}
+      .pnl-calendar-compact .pnl-mini-calendar i{height:7px;border-radius:2px}
+      .pnl-calendar-compact .pnl-year-month small{font-size:9px}
+      .pnl-calendar-compact .pnl-selected-day{gap:10px;padding:10px 12px}
+      .pnl-calendar-compact .pnl-selected-trades{padding:10px 12px;border-top:1px solid var(--line,#334155)}
+      .pnl-calendar-compact .pnl-trades-table-wrap{overflow-x:auto}
+      .pnl-calendar-compact .pnl-trades-table{width:100%;border-collapse:collapse;min-width:760px;font-size:11px}
+      .pnl-calendar-compact .pnl-trades-table th,.pnl-calendar-compact .pnl-trades-table td{padding:7px 8px;border-bottom:1px solid var(--line,#334155);text-align:left;white-space:nowrap}
+      .pnl-calendar-compact .pnl-trades-table th{color:var(--muted,#94a3b8);font-weight:650}
+      .pnl-calendar-compact .pnl-trades-table td:last-child,.pnl-calendar-compact .pnl-trades-table th:last-child{text-align:right}
+      .pnl-calendar-compact .pnl-trade-mode{font-size:9px;font-weight:750;padding:2px 5px;border-radius:4px;background:#26374d}
+      @media(max-width:900px){.pnl-calendar-compact .pnl-year-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+      @media(max-width:560px){.pnl-calendar-compact .pnl-year-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pnl-calendar-compact .pnl-day-cell{min-height:43px;height:43px;padding:4px}}
+    `}</style>
     <header className="pnl-page-heading">
       <div><div className="pnl-eyebrow">PERFORMANCE / TRADING TERMINAL</div><h1>P&amp;L Calendar</h1><p>Daily gross realised profit and loss · Paper and live terminal trades</p></div>
       <div className="pnl-heading-actions"><span className="pnl-source-pill">TERMINAL · GROSS REALISED</span><button type="button" className="button secondary" onClick={() => load()} disabled={refreshing}>{refreshing ? 'Refreshing…' : '↻ Refresh'}</button></div>
@@ -140,7 +184,30 @@ function PnlCalendar({ api }) {
           </button>;
         })}
       </div>}
-      {selectedDate && <div className="pnl-selected-day"><div><span>Selected trading date</span><strong>{selectedDate}</strong></div><div><span>Gross realised P&amp;L</span><strong className={Number(selected?.gross_realized_pnl || 0) > 0 ? 'positive' : Number(selected?.gross_realized_pnl || 0) < 0 ? 'negative' : ''}>{selected ? money(selected.gross_realized_pnl) : 'No captured data'}</strong></div><div><span>Instruments with realised P&amp;L</span><strong>{selected?.realized_instruments ?? '—'}</strong></div><div><span>PAPER realised P&amp;L</span><strong>{selected ? money(selected.paper_realized_pnl) : '—'}</strong></div><div><span>LIVE realised P&amp;L</span><strong>{selected ? money(selected.live_realized_pnl) : '—'}</strong></div><div><span>Closed trades</span><strong>{selected?.closed_trades ?? '—'}</strong></div><button type="button" className="button secondary" onClick={() => setSelectedDate(null)}>Close</button></div>}
+
+      {selectedDate && <section className="pnl-selected-day">
+        <div><span>Selected trading date</span><strong>{selectedDate}</strong></div>
+        <div><span>Gross realised P&amp;L</span><strong className={Number(selected?.gross_realized_pnl || 0) > 0 ? 'positive' : Number(selected?.gross_realized_pnl || 0) < 0 ? 'negative' : ''}>{selected ? money(selected.gross_realized_pnl) : 'No captured data'}</strong></div>
+        <div><span>Instruments with realised P&amp;L</span><strong>{selected?.realized_instruments ?? '—'}</strong></div>
+        <div><span>PAPER realised P&amp;L</span><strong>{selected ? money(selected.paper_realized_pnl) : '—'}</strong></div>
+        <div><span>LIVE realised P&amp;L</span><strong>{selected ? money(selected.live_realized_pnl) : '—'}</strong></div>
+        <div><span>Closed trades</span><strong>{selected?.closed_trades ?? '—'}</strong></div>
+        <button type="button" className="button secondary" onClick={() => setSelectedDate(null)}>Close</button>
+      </section>}
+      {selectedDate && <section className="pnl-selected-trades">
+        <div className="pnl-selected-trades-heading"><strong>Closed trades · {selectedDate}</strong><span>{tradesLoading ? 'Loading…' : `${selectedTrades.length} trades`}</span></div>
+        {tradesError && <div className="pnl-error" role="alert">{tradesError}</div>}
+        {!tradesLoading && !tradesError && !selectedTrades.length && <div className="pnl-calendar-empty">No closed Trading Terminal trades found for this date.</div>}
+        {selectedTrades.length > 0 && <div className="pnl-trades-table-wrap"><table className="pnl-trades-table">
+          <thead><tr><th>Mode</th><th>Instrument</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Strategy / Source</th><th>Exit reason</th><th>Gross P&amp;L</th></tr></thead>
+          <tbody>{selectedTrades.map((trade, index) => <tr key={trade.trade_id || index}>
+            <td><span className="pnl-trade-mode">{trade.execution_mode}</span></td>
+            <td><strong>{trade.instrument_symbol}</strong></td><td>{trade.direction}</td><td>{trade.quantity ?? '—'}</td>
+            <td>{trade.entry_price ?? '—'}</td><td>{trade.exit_price ?? '—'}</td><td>{trade.strategy}</td><td>{trade.exit_reason}</td>
+            <td className={Number(trade.gross_realized_pnl) > 0 ? 'positive' : Number(trade.gross_realized_pnl) < 0 ? 'negative' : ''}>{money(trade.gross_realized_pnl)}</td>
+          </tr>)}</tbody>
+        </table></div>}
+      </section>}
       {!loading && missingPnlTrades > 0 && <div className="pnl-data-note">{missingPnlTrades} closed trade(s) do not have realised P&amp;L saved or calculable from Trading Terminal records and are excluded from totals. No broker or notification data is used to fill these gaps.</div>}
       {!loading && !daily.length && <div className="pnl-data-note">No closed PAPER or LIVE trades are recorded in the Trading Terminal for this year.</div>}
     </section>
