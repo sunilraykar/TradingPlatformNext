@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.account import router as account_router
+from app.api.accumulation import router as accumulation_router
 from app.api.apiplatform_auth import router as apiplatform_auth_router
 from app.api.apiplatform_blast import (
     router as apiplatform_blast_router,
@@ -49,6 +50,7 @@ from app.services import (
     paper_option_market_close,
     system_alerts,
     swing_trade_worker,
+    swing_accumulation,
     swing_cash_oi_worker,
     swing_futures_oi_worker,
     telegram_dispatcher,
@@ -159,6 +161,7 @@ async def lifespan(application: FastAPI):
         return
 
     ensure_notification_schema()
+    swing_accumulation.ensure_schema()
     autotrender_kite_execution.ensure_schema()
     ensure_live_exit_schema()
     system_alerts.install_system_alert_handler()
@@ -210,6 +213,7 @@ async def lifespan(application: FastAPI):
     )
     idaddy_blast_refresh_task = asyncio.create_task(run_idaddy_blast_refresh_scheduler())
     swing_trade_worker_task = asyncio.create_task(swing_trade_worker.run_swing_trade_worker())
+    swing_accumulation_task = asyncio.create_task(swing_accumulation.run_scheduler())
     swing_cash_oi_task = asyncio.create_task(swing_cash_oi_worker.run_scheduler())
     swing_futures_oi_task = asyncio.create_task(swing_futures_oi_worker.run_scheduler())
     try:
@@ -222,6 +226,7 @@ async def lifespan(application: FastAPI):
             autotrender_snapshot_task, telegram_dispatch_task,
             notification_schedule_task, kite_trade_notification_task, portfolio_snapshot_task,
             apiplatform_symbol_master_task, idaddy_blast_refresh_task, swing_trade_worker_task,
+            swing_accumulation_task,
             swing_cash_oi_task, swing_futures_oi_task,
         )
         for task in tasks:
@@ -244,6 +249,7 @@ app.add_middleware(
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(router, prefix="/api/v1")
 app.include_router(account_router, prefix="/api/v1")
+app.include_router(accumulation_router, prefix="/api/v1")
 app.include_router(autotrender_auth_router, prefix="/api/v1")
 app.include_router(apiplatform_auth_router, prefix="/api/v1")
 app.include_router(apiplatform_blast_router, prefix="/api/v1")
