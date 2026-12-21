@@ -114,12 +114,33 @@ function PnlCalendar({ api }) {
     const total = rows.reduce((sum, row) => sum + Number(row.gross_realized_pnl || 0), 0);
     return { name, index, rows, total };
   });
+  const quarters = [0, 1, 2, 3].map((quarterIndex) => {
+    const months = yearMonths.slice(quarterIndex * 3, quarterIndex * 3 + 3);
+    const rows = months.flatMap((item) => item.rows);
+    return {
+      index: quarterIndex,
+      label: `Q${quarterIndex + 1}`,
+      months,
+      rows,
+      total: rows.reduce((sum, row) => sum + Number(row.gross_realized_pnl || 0), 0),
+    };
+  }).filter((quarter) => quarter.rows.length > 0);
 
   return <main className="pnl-calendar-page pnl-calendar-compact">
     <style>{`
       .pnl-calendar-compact .pnl-month-calendar{width:min(100%,820px);height:auto;min-height:0;margin:0 auto;display:grid;grid-template-rows:20px repeat(6,49px);grid-auto-rows:49px;align-content:start;align-items:stretch;gap:3px;padding:9px 10px;box-sizing:border-box}
       .pnl-calendar-compact .pnl-day-cell{min-height:49px;height:49px;padding:5px 7px;gap:2px}
       .pnl-calendar-compact .pnl-year-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:10px}
+      .pnl-calendar-compact .pnl-quarter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px}
+      .pnl-calendar-compact .pnl-quarter-card{min-width:0;padding:12px;border:1px solid var(--line,#334155);border-radius:8px;background:var(--panel-soft,rgba(30,41,59,.35))}
+      .pnl-calendar-compact .pnl-quarter-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:9px;border-bottom:1px solid var(--line,#334155)}
+      .pnl-calendar-compact .pnl-quarter-head strong{font-size:14px}
+      .pnl-calendar-compact .pnl-quarter-months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:9px}
+      .pnl-calendar-compact .pnl-quarter-month{min-width:0;padding:8px;border:1px solid var(--line,#334155);border-radius:6px;background:transparent;color:inherit;text-align:left;cursor:pointer}
+      .pnl-calendar-compact .pnl-quarter-month strong,.pnl-calendar-compact .pnl-quarter-month b,.pnl-calendar-compact .pnl-quarter-month small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .pnl-calendar-compact .pnl-quarter-month b{margin:5px 0;font-size:12px}
+      .pnl-calendar-compact .pnl-quarter-month small{font-size:10px;color:var(--muted,#94a3b8)}
+      .pnl-calendar-compact .pnl-quarter-month:hover{border-color:var(--ui-accent,#4b9bff)}
       .pnl-calendar-compact .pnl-year-month{min-width:0;padding:8px}
       .pnl-calendar-compact .pnl-year-month-head{gap:4px;align-items:flex-start;flex-direction:column}
       .pnl-calendar-compact .pnl-mini-calendar{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:6px 0}
@@ -138,7 +159,8 @@ function PnlCalendar({ api }) {
       .pnl-calendar-compact .pnl-trades-table td:last-child,.pnl-calendar-compact .pnl-trades-table th:last-child{text-align:right}
       .pnl-calendar-compact .pnl-trade-mode{font-size:9px;font-weight:750;padding:2px 5px;border-radius:4px;background:#26374d}
       @media(max-width:1100px){.pnl-calendar-compact .pnl-year-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-      @media(max-width:560px){.pnl-calendar-compact .pnl-year-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pnl-calendar-compact .pnl-day-cell{min-height:43px;height:43px;padding:4px}}
+      @media(max-width:760px){.pnl-calendar-compact .pnl-quarter-grid{grid-template-columns:1fr}}
+      @media(max-width:560px){.pnl-calendar-compact .pnl-year-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pnl-calendar-compact .pnl-quarter-months{gap:4px}.pnl-calendar-compact .pnl-quarter-month{padding:6px}.pnl-calendar-compact .pnl-day-cell{min-height:43px;height:43px;padding:4px}}
     `}</style>
     <header className="pnl-page-heading">
       <div><div className="pnl-eyebrow">PERFORMANCE / TRADING TERMINAL</div><h1>P&amp;L Calendar</h1><p>Daily gross realised profit and loss · Paper and live terminal trades</p></div>
@@ -159,13 +181,14 @@ function PnlCalendar({ api }) {
       <div className="pnl-calendar-toolbar">
         <div className="pnl-calendar-period">
           <button type="button" className="pnl-icon-button" onClick={() => view === 'month' ? changeMonth(-1) : setYear((v) => v - 1)} aria-label="Previous period">‹</button>
-          <h2>{view === 'month' ? MONTHS[month] + ' ' + year : 'Year overview · ' + year}</h2>
+          <h2>{view === 'month' ? MONTHS[month] + ' ' + year : view === 'quarter' ? 'Quarterly overview · ' + year : 'Year overview · ' + year}</h2>
           <button type="button" className="pnl-icon-button" onClick={() => view === 'month' ? changeMonth(1) : setYear((v) => v + 1)} aria-label="Next period">›</button>
           <button type="button" className="pnl-today-button" onClick={() => { setYear(today.getFullYear()); setMonth(today.getMonth()); setView('month'); setSelectedDate(null); }}>Today</button>
         </div>
         <div className="pnl-view-switch" role="group" aria-label="Calendar view">
           <button type="button" className={view === 'month' ? 'active' : ''} onClick={() => setView('month')}>Month</button>
-          <button type="button" className={view === 'year' ? 'active' : ''} onClick={() => setView('year')}>Year overview</button>
+          <button type="button" className={view === 'quarter' ? 'active' : ''} onClick={() => { setView('quarter'); setSelectedDate(null); }}>Quarter</button>
+          <button type="button" className={view === 'year' ? 'active' : ''} onClick={() => { setView('year'); setSelectedDate(null); }}>Year overview</button>
         </div>
       </div>
 
@@ -183,7 +206,22 @@ function PnlCalendar({ api }) {
           })}
         </div>
         <div className="pnl-calendar-legend"><span>Loss</span><i className="loss intensity-1"/><i className="loss intensity-2"/><i className="loss intensity-3"/><i className="loss intensity-4"/><span className="pnl-legend-gap">Profit</span><i className="profit intensity-1"/><i className="profit intensity-2"/><i className="profit intensity-3"/><i className="profit intensity-4"/></div>
-      </> : <div className="pnl-year-grid">
+      </> : view === 'quarter' ? <div className="pnl-quarter-grid">
+        {quarters.map((quarter) => <section className="pnl-quarter-card" key={quarter.label}>
+          <div className="pnl-quarter-head">
+            <strong>{quarter.label} · {MONTHS[quarter.index * 3].slice(0, 3)}–{MONTHS[quarter.index * 3 + 2].slice(0, 3)}</strong>
+            <b className={quarter.total > 0 ? 'positive' : quarter.total < 0 ? 'negative' : ''}>{money(quarter.total)}</b>
+          </div>
+          <div className="pnl-quarter-months">
+            {quarter.months.map((item) => <button type="button" className="pnl-quarter-month" key={item.name} onClick={() => { setMonth(item.index); setView('month'); setSelectedDate(null); }}>
+              <strong>{item.name.slice(0, 3)}</strong>
+              <b className={item.total > 0 ? 'positive' : item.total < 0 ? 'negative' : ''}>{item.rows.length ? money(item.total) : '—'}</b>
+              <small>{item.rows.length} trading days</small>
+            </button>)}
+          </div>
+        </section>)}
+        {!quarters.length && <div className="pnl-calendar-empty">No closed Trading Terminal trades recorded for this year.</div>}
+      </div> : <div className="pnl-year-grid">
         {yearMonths.filter(({ rows }) => rows.length > 0).map(({ name, index, rows, total }) => {
           const max = Math.max(0, ...rows.map((row) => Math.abs(Number(row.gross_realized_pnl || 0))));
           const days = new Date(year, index + 1, 0).getDate();
