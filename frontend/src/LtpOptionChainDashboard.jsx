@@ -308,12 +308,51 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
   const [orderPrice, setOrderPrice] = useState('');
   const [orderTriggerPrice, setOrderTriggerPrice] = useState('');
   const [executionMode, setExecutionMode] = useState('PAPER');
+  const [kiteHoldingsSummary, setKiteHoldingsSummary] = useState({ quantity: 0, investedValue: 0, currentValue: 0, pnl: 0, pnlPercent: null });
+  const [kiteHoldingsLoading, setKiteHoldingsLoading] = useState(true);
+  const [kiteHoldingsError, setKiteHoldingsError] = useState('');
   const [symbolTrades, setSymbolTrades] = useState([]);
   const [symbolTradesLoading, setSymbolTradesLoading] = useState(false);
   const [symbolTradesError, setSymbolTradesError] = useState('');
   const [selectedTradeContract, setSelectedTradeContract] = useState('ALL');
   const [activeReversal, setActiveReversal] = useState(null);
   const reversalPopupTimer = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    let busy = false;
+    const loadKiteHoldings = async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        const payload = await request('/kite/holdings');
+        const holdings = Array.isArray(payload.holdings) ? payload.holdings : [];
+        const summary = holdings.reduce((totals, holding) => {
+          const quantity = n(holding.quantity) ?? 0;
+          const averagePrice = n(holding.average_price) ?? 0;
+          const lastPrice = n(holding.last_price) ?? 0;
+          totals.quantity += quantity;
+          totals.investedValue += quantity * averagePrice;
+          totals.currentValue += quantity * lastPrice;
+          return totals;
+        }, { quantity: 0, investedValue: 0, currentValue: 0 });
+        summary.pnl = summary.currentValue - summary.investedValue;
+        summary.pnlPercent = summary.investedValue > 0 ? summary.pnl / summary.investedValue * 100 : null;
+        if (active) {
+          setKiteHoldingsSummary(summary);
+          setKiteHoldingsError('');
+        }
+      } catch (error) {
+        if (active) setKiteHoldingsError(error.message || 'Unable to load Kite holdings.');
+      } finally {
+        busy = false;
+        if (active) setKiteHoldingsLoading(false);
+      }
+    };
+    loadKiteHoldings();
+    const timer = window.setInterval(loadKiteHoldings, 15000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -926,6 +965,14 @@ export default function LtpOptionChainDashboard({ initialSymbol = 'NIFTY' }) {
             <div><span>Volume Shift</span><strong>{rs.S_Vol_ShiftingStrike || '—'}</strong><small>{rs.S_Vol_Status || '—'}</small></div>
             <div><span>OI Shift</span><strong>{rs.S_OI_ShiftingStrike || '—'}</strong><small>{rs.S_OI_Status || '—'}</small></div>
             <div><span>Support Shift</span><strong>{rs.S_ShiftingStrike || '—'}</strong></div>
+          </article>
+          <article className="ltp-intelligence-group holdings-group">
+            <h3>Holdings (Kite)</h3>
+            <div><span>Holding Qty</span><strong>{kiteHoldingsLoading ? '…' : fmt(kiteHoldingsSummary.quantity, 0)}</strong></div>
+            <div><span>Invested Value</span><strong>{kiteHoldingsLoading ? '…' : '₹' + fmt(kiteHoldingsSummary.investedValue)}</strong></div>
+            <div><span>Current Value</span><strong>{kiteHoldingsLoading ? '…' : '₹' + fmt(kiteHoldingsSummary.currentValue)}</strong></div>
+            <div className="ltp-holdings-pnl"><span>P&amp;L</span><strong className={kiteHoldingsSummary.pnl >= 0 ? 'positive' : 'negative'}>{kiteHoldingsLoading ? '…' : (kiteHoldingsSummary.pnl >= 0 ? '+' : '−') + '₹' + fmt(Math.abs(kiteHoldingsSummary.pnl))}</strong><small>{kiteHoldingsLoading ? '' : kiteHoldingsSummary.pnlPercent === null ? '—' : (kiteHoldingsSummary.pnlPercent >= 0 ? '+' : '') + fmt(kiteHoldingsSummary.pnlPercent) + '%'}</small></div>
+            {kiteHoldingsError && <div className="ltp-holdings-error" title={kiteHoldingsError}>Kite holdings unavailable</div>}
           </article>
         </section>
       </aside>
