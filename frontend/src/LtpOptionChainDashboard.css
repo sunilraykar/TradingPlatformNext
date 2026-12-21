@@ -3638,7 +3638,12 @@
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
 }
 .ltp-chart-panel .ltp-intelligence-group.holdings-group h3 { background: #234b91 !important; }
-.ltp-chart-panel .ltp-intelligence-group.holdings-group .ltp-holdings-pnl { grid-column: 1 / -1; }
+.ltp-chart-panel .ltp-intelligence-group.holdings-group {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+.ltp-chart-panel .ltp-intelligence-group.holdings-group .ltp-holdings-pnl {
+  grid-column: auto;
+}
 .ltp-chart-panel .ltp-intelligence-group.holdings-group .ltp-holdings-pnl strong { color: #75f0aa !important; }
 .ltp-chart-panel .ltp-intelligence-group.holdings-group .ltp-holdings-pnl strong.negative { color: #ff9299 !important; }
 .ltp-chart-panel .ltp-intelligence-group.holdings-group .ltp-holdings-error {
