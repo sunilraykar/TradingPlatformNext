@@ -634,17 +634,17 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
 
   return <section className="trade-terminal-page">
     <div className="trade-terminal-overview panel"><div className="trade-terminal-actions"><button className="button secondary" onClick={exportVisibleTrades} disabled={!displayedTrades.length}>Export CSV ({displayedTrades.length})</button><button className="button secondary" onClick={reconcileLive} disabled={loading}>{loading ? 'Syncing…' : 'Sync Live Positions'}</button><button className="button primary" onClick={() => { setShowCreate(true); setSymbolQuery(''); setSymbolExchange('ALL'); setSymbolType('ALL'); }}>+ New Paper Trade</button></div>
-    <div className="trade-terminal-metrics" style={{ gap: 8 }}>
-      <div className="metric" style={{ padding: "8px 10px", minHeight: 0 }}><span style={{ fontSize: "0.75rem" }}>Filtered trades</span><strong style={{ fontSize: "1rem" }}>{fmt(visibleTrades.length)}</strong></div>
-      <div className="metric" style={{ padding: "8px 10px", minHeight: 0 }}><span style={{ fontSize: "0.75rem" }}>Open in filter</span><strong style={{ fontSize: "1rem" }}>{fmt(visibleTrades.filter((trade) => !isTerminalStatus(trade.status)).length)}</strong></div>
-      <div className="metric" style={{ padding: "8px 10px", minHeight: 0 }}><span style={{ fontSize: "0.75rem" }}>Total Capital Used</span><strong style={{ fontSize: "1rem" }}>{formatCapital(capitalUsedSummary)}</strong></div>
-
-      <div className="metric" style={{ padding: "8px 10px", minHeight: 0 }}><span style={{ fontSize: "0.75rem" }}>Total Profit</span><strong style={{ fontSize: "1rem" }} className="holding-pnl-positive">{formatPnl(pnlSummary.profit)}</strong></div>
-      <div className="metric" style={{ padding: "8px 10px", minHeight: 0 }}><span style={{ fontSize: "0.75rem" }}>Total Loss</span><strong style={{ fontSize: "1rem" }} className="holding-pnl-negative">{formatPnl(-pnlSummary.loss)}</strong></div>
-      <div className="metric" style={{ padding: "8px 10px", minHeight: 0 }}><span style={{ fontSize: "0.75rem" }}>Net P&amp;L</span><strong style={{ fontSize: "1rem" }} className={pnlSummary.net >= 0 ? 'holding-pnl-positive' : 'holding-pnl-negative'}>{formatPnl(pnlSummary.net)}</strong><small style={{ fontSize: "0.75rem", fontWeight: 700, color: '#34d399' }}>{netPnlReturnPercent === null ? '—' : `${netPnlReturnPercent >= 0 ? '+' : ''}${netPnlReturnPercent.toFixed(2)}% of capital`}</small></div>
-
+    <div className="trade-terminal-metrics trade-terminal-metrics-redesigned">
+      <div className="metric"><span>Total trades</span><strong>{fmt(visibleTrades.length)}</strong></div>
+      <div className="metric"><span>Open trades</span><strong>{fmt(visibleTrades.filter((trade) => !isTerminalStatus(trade.status)).length)}</strong></div>
+      <div className="metric"><span>Capital used</span><strong>{formatCapital(capitalUsedSummary)}</strong></div>
+      <div className="metric"><span>Net P&amp;L</span><strong className={pnlSummary.net >= 0 ? 'holding-pnl-positive' : 'holding-pnl-negative'}>{formatPnl(pnlSummary.net)} <small>{netPnlReturnPercent === null ? '' : '(' + (netPnlReturnPercent >= 0 ? '+' : '') + netPnlReturnPercent.toFixed(2) + '%)'}</small></strong></div>
     </div>
     </div>
+    <nav className="trade-strategy-tabs" aria-label="Trade strategy">
+      {[["ALL", "All"], ["AUTOTRENDER", "AutoTrender"], ["SWING", "Swing"], ["MANUAL_KITE", "Manual / Kite"]].map(([key, label]) => <button key={key} type="button" className={strategyTab === key ? 'trade-strategy-tab active' : 'trade-strategy-tab'} aria-pressed={strategyTab === key} onClick={() => setStrategyTab(key)}>{label}<span>{fmt(strategyCounts[key])}</span></button>)}
+      <span className="trade-strategy-tab-note">Strategy tabs filter the same trade records.</span>
+    </nav>
     {error && <div className="error-banner"><strong>Trade terminal issue</strong><span>{error}</span><button onClick={() => setError('')} aria-label="Dismiss error">×</button></div>}
     {terminal.persistence_degraded && <div className="trade-persistence-warning">Database persistence is degraded. Do not assume cache-only changes are durable. {terminal.persistence_error || ''}</div>}
     {detailsTrade && <div className="trade-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailsTrade(null); }}>
@@ -822,7 +822,6 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
       </div>
       <div className="trade-filter-group"><span className="trade-filter-label">Mode</span><div className="trade-filter-buttons">{[['ALL','All'],['PAPER','Paper'],['LIVE','Live']].map(([value,label]) => <button key={value} type="button" className={mode === value ? 'trade-filter-button active' : 'trade-filter-button'} onClick={() => setMode(value)}>{label}</button>)}</div></div>
       <div className="trade-filter-group"><span className="trade-filter-label">Status</span><div className="trade-filter-buttons">{[['ALL','All'],['OPEN','Open'],['CLOSED','Closed'],['CANCELLED','Cancelled']].map(([value,label]) => <button key={value} type="button" className={status === value ? 'trade-filter-button active' : 'trade-filter-button'} onClick={() => setStatus(value)}>{label}</button>)}</div></div>
-      <div className="trade-filter-group"><span className="trade-filter-label">Source</span><div className="trade-filter-buttons">{[['ALL','All'],...['AUTOTRENDER','SWING','MANUAL','KITE'].map(value => [value, value === 'AUTOTRENDER' ? 'AutoTrender' : value.charAt(0)+value.slice(1).toLowerCase()])].map(([value,label]) => <button key={value} type="button" className={sourceFilter === value ? 'trade-filter-button active' : 'trade-filter-button'} onClick={() => setSourceFilter(value)}>{label}</button>)}</div></div>
       <div className="trade-filter-group"><span className="trade-filter-label">P&amp;L</span><div className="trade-filter-buttons">{[['ALL','All'],['PROFITABLE','Profitable'],['LOSS','Loss-making']].map(([value,label]) => <button key={value} type="button" className={pnlFilter === value ? 'trade-filter-button active' : 'trade-filter-button'} onClick={() => setPnlFilter(value)}>{label}</button>)}</div></div>
 
       
