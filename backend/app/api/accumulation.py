@@ -55,3 +55,11 @@ def update_symbol_settings(symbol: str, payload: SymbolSettings) -> dict[str, An
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"saved": True, "symbol": symbol.strip().upper(), "settings": payload.model_dump()}
+
+@router.delete("/symbols/{symbol}")
+def delete_symbol_settings(symbol: str) -> dict[str, Any]:
+    key = symbol.strip().upper()
+    if not key or len(key) > 32:
+        raise HTTPException(status_code=422, detail="A valid symbol is required")
+    swing_accumulation.delete_symbol_settings(key)
+    return {"deleted": True, "symbol": key}
