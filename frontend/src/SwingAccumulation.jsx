@@ -39,13 +39,15 @@ export default function SwingAccumulation({ api }) {
 
   useEffect(() => {
     let active = true;
-    api('/settings').then((result) => {
+    api('/apiplatform/option-chain/symbols').then((result) => {
       if (!active) return;
-      const configured = result.settings?.optionChainSymbols;
-      const symbols = Array.isArray(configured) ? configured : String(configured || '').split(/[\s,;]+/);
-      setOptionChainSymbols([...new Set(symbols.map((item) => String(item).trim().toUpperCase()).filter(Boolean))].sort());
-    }).catch(() => {
-      if (active) setOptionChainSymbols([]);
+      const symbols = Array.isArray(result.symbols) ? result.symbols : [];
+      setOptionChainSymbols([...new Set(symbols.map((item) => String(item?.symbol || '').trim().toUpperCase()).filter(Boolean))].sort());
+    }).catch((err) => {
+      if (active) {
+        setOptionChainSymbols([]);
+        setError(err.message || 'Unable to load Option Chain symbols.');
+      }
     });
     return () => { active = false; };
   }, [api]);
