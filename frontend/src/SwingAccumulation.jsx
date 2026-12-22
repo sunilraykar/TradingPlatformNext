@@ -15,6 +15,8 @@ export default function SwingAccumulation({ api }) {
   const [sipMode, setSipMode] = useState('AMOUNT');
   const [sipValue, setSipValue] = useState('');
   const [sipEnabled, setSipEnabled] = useState(true);
+  const [optionChainSymbols, setOptionChainSymbols] = useState([]);
+  const [symbolFocused, setSymbolFocused] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -35,12 +37,29 @@ export default function SwingAccumulation({ api }) {
     return () => window.clearInterval(timer);
   }, [refresh]);
 
+  useEffect(() => {
+    let active = true;
+    api('/settings').then((result) => {
+      if (!active) return;
+      const configured = result.settings?.optionChainSymbols;
+      const symbols = Array.isArray(configured) ? configured : String(configured || '').split(/[\s,;]+/);
+      setOptionChainSymbols([...new Set(symbols.map((item) => String(item).trim().toUpperCase()).filter(Boolean))].sort());
+    }).catch(() => {
+      if (active) setOptionChainSymbols([]);
+    });
+    return () => { active = false; };
+  }, [api]);
+
   const settings = data.settings || {};
   const opportunities = data.opportunities || [];
   const orders = data.orders || [];
   const configuredSymbols = useMemo(() => Object.keys(settings)
     .filter((key) => key.startsWith('symbol.'))
     .map((key) => ({ symbol: key.slice(7), ...settings[key] })), [settings]);
+  const symbolSuggestions = useMemo(() => {
+    const query = symbol.trim().toUpperCase();
+    return query.length >= 3 ? optionChainSymbols.filter((item) => item.startsWith(query)).slice(0, 12) : [];
+  }, [optionChainSymbols, symbol]);
   const active = opportunities.filter((row) => !['COMPLETE', 'ORDER_REJECTED', 'ORDER_CANCELLED'].includes(row.state));
   const confirmed = opportunities.filter((row) => row.state === 'CONFIRMED' || row.state === 'ORDER_SUBMITTED' || row.state === 'ORDER_PENDING' || row.state === 'COMPLETE');
   const invested = orders.reduce((sum, row) => sum + (Number(row.average_price || 0) * Number(row.quantity || 0)), 0);
@@ -174,7 +193,7 @@ export default function SwingAccumulation({ api }) {
     {section === 'SIP Settings' && <section className="panel">
       <div className="panel-header"><div><h2>Symbol-level SIP Configuration</h2><div className="kite-data-subtitle">Choose fixed investment amount or fixed quantity for each held symbol.</div></div></div>
       <form className="formgrid" onSubmit={saveSymbol}>
-        <label>Symbol<input value={symbol} onChange={(event) => setSymbol(event.target.value.toUpperCase())} placeholder="e.g. RELIANCE" required /></label>
+        <label className="accumulation-symbol-field">Symbol<div className="accumulation-symbol-autocomplete"><input value={symbol} onFocus={() => setSymbolFocused(true)} onBlur={() => window.setTimeout(() => setSymbolFocused(false), 120)} onChange={(event) => setSymbol(event.target.value.toUpperCase())} placeholder="Type first 3 letters…" autoComplete="off" required aria-autocomplete="list" aria-expanded={symbolFocused && symbolSuggestions.length > 0} /></div>{symbolFocused && symbol.trim().length >= 3 && <div className="accumulation-symbol-suggestions" role="listbox">{symbolSuggestions.length ? symbolSuggestions.map((item) => <button type="button" key={item} role="option" onMouseDown={(event) => event.preventDefault()} onClick={() => { setSymbol(item); setSymbolFocused(false); }}>{item}</button>) : <span>No matching Option Chain symbols</span>}</div>}</label>
         <label>SIP Method<select value={sipMode} onChange={(event) => setSipMode(event.target.value)}><option value="AMOUNT">Fixed Investment Amount (₹)</option><option value="QUANTITY">Fixed Quantity</option></select></label>
         <label>{sipMode === 'AMOUNT' ? 'Investment Amount (₹)' : 'Quantity'}<input type="number" min="1" step={sipMode === 'AMOUNT' ? '100' : '1'} value={sipValue} onChange={(event) => setSipValue(event.target.value)} required /></label>
         <label className="checkbox-label"><span>Accumulation Enabled</span><input type="checkbox" checked={sipEnabled} onChange={(event) => setSipEnabled(event.target.checked)} /></label>
