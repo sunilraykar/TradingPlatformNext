@@ -144,6 +144,18 @@ def save_symbol_settings(symbol: str, values: dict[str, Any]) -> None:
                "value": json.dumps(payload, separators=(",", ":"))})
 
 
+
+def delete_symbol_settings(symbol: str) -> None:
+    key = symbol.strip().upper()
+    if not key or len(key) > 32:
+        raise ValueError("A valid symbol is required")
+    with get_engine().begin() as conn:
+        conn.execute(
+            text("DELETE FROM app_settings WHERE setting_key=:key"),
+            {"key": "ui.accumulation.symbol." + key},
+        )
+
+
 def _symbol_settings(settings: dict[str, Any], symbol: str) -> dict[str, Any]:
     return settings.get("symbol." + symbol, {}) if isinstance(settings.get("symbol." + symbol), dict) else {}
 
