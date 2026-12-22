@@ -17,6 +17,7 @@ export default function SwingAccumulation({ api }) {
   const [sipEnabled, setSipEnabled] = useState(true);
   const [optionChainSymbols, setOptionChainSymbols] = useState([]);
   const [symbolFocused, setSymbolFocused] = useState(false);
+  const [editingSymbol, setEditingSymbol] = useState('');
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -84,6 +85,7 @@ export default function SwingAccumulation({ api }) {
     event.preventDefault();
     const normalized = symbol.trim().toUpperCase();
     if (!normalized || !(Number(sipValue) > 0)) return;
+    if (editingSymbol && normalized !== editingSymbol) { setError('Cancel editing before selecting a different symbol.'); return; }
     setSaving(true);
     setError('');
     try {
@@ -94,9 +96,48 @@ export default function SwingAccumulation({ api }) {
       });
       setSymbol('');
       setSipValue('');
+      setEditingSymbol('');
       await refresh();
     } catch (err) {
       setError(err.message || 'Unable to save symbol SIP settings.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+
+  const editSymbol = (item) => {
+    setSymbol(item.symbol);
+    setSipMode(item.mode === 'QUANTITY' ? 'QUANTITY' : 'AMOUNT');
+    setSipValue(String(item.value ?? ''));
+    setSipEnabled(Boolean(item.enabled));
+    setEditingSymbol(item.symbol);
+    setSymbolFocused(false);
+    setSection('SIP Settings');
+  };
+
+  const cancelEditSymbol = () => {
+    setEditingSymbol('');
+    setSymbol('');
+    setSipMode('AMOUNT');
+    setSipValue('');
+    setSipEnabled(true);
+  };
+
+  const deleteSymbol = async (item) => {
+    if (!window.confirm('Delete SIP configuration for ' + item.symbol + '? This will not delete any Kite holding or order.')) return;
+    setSaving(true);
+    setError('');
+    try {
+      const csrf = document.cookie.split(';').map((entry) => entry.trim()).find((entry) => entry.startsWith('tp_csrf='))?.slice('tp_csrf='.length) || '';
+      await api('/accumulation/symbols/' + encodeURIComponent(item.symbol), {
+        method: 'DELETE',
+        headers: { 'X-CSRF-Token': decodeURIComponent(csrf) },
+      });
+      if (editingSymbol === item.symbol) cancelEditSymbol();
+      await refresh();
+    } catch (err) {
+      setError(err.message || 'Unable to delete symbol SIP configuration.');
     } finally {
       setSaving(false);
     }
@@ -195,15 +236,15 @@ export default function SwingAccumulation({ api }) {
     {section === 'SIP Settings' && <section className="panel">
       <div className="panel-header"><div><h2>Symbol-level SIP Configuration</h2><div className="kite-data-subtitle">Choose fixed investment amount or fixed quantity for each held symbol.</div></div></div>
       <form className="formgrid" onSubmit={saveSymbol}>
-        <label className="accumulation-symbol-field">Symbol<div className="accumulation-symbol-autocomplete"><input value={symbol} onFocus={() => setSymbolFocused(true)} onBlur={() => window.setTimeout(() => setSymbolFocused(false), 120)} onChange={(event) => setSymbol(event.target.value.toUpperCase())} placeholder="Type first 3 letters…" autoComplete="off" required aria-autocomplete="list" aria-expanded={symbolFocused && symbolSuggestions.length > 0} /></div>{symbolFocused && symbol.trim().length >= 3 && <div className="accumulation-symbol-suggestions" role="listbox">{symbolSuggestions.length ? symbolSuggestions.map((item) => <button type="button" key={item} role="option" onMouseDown={(event) => event.preventDefault()} onClick={() => { setSymbol(item); setSymbolFocused(false); }}>{item}</button>) : <span>No matching Option Chain symbols</span>}</div>}</label>
+        <label className="accumulation-symbol-field">Symbol<div className="accumulation-symbol-autocomplete"><input value={symbol} disabled={Boolean(editingSymbol)} onFocus={() => setSymbolFocused(true)} onBlur={() => window.setTimeout(() => setSymbolFocused(false), 120)} onChange={(event) => setSymbol(event.target.value.toUpperCase())} placeholder="Type first 3 letters…" autoComplete="off" required aria-autocomplete="list" aria-expanded={symbolFocused && symbolSuggestions.length > 0} /></div>{symbolFocused && !editingSymbol && symbol.trim().length >= 3 && <div className="accumulation-symbol-suggestions" role="listbox">{symbolSuggestions.length ? symbolSuggestions.map((item) => <button type="button" key={item} role="option" onMouseDown={(event) => event.preventDefault()} onClick={() => { setSymbol(item); setSymbolFocused(false); }}>{item}</button>) : <span>No matching Option Chain symbols</span>}</div>}</label>
         <label>SIP Method<select value={sipMode} onChange={(event) => setSipMode(event.target.value)}><option value="AMOUNT">Fixed Investment Amount (₹)</option><option value="QUANTITY">Fixed Quantity</option></select></label>
         <label>{sipMode === 'AMOUNT' ? 'Investment Amount (₹)' : 'Quantity'}<input type="number" min="1" step={sipMode === 'AMOUNT' ? '100' : '1'} value={sipValue} onChange={(event) => setSipValue(event.target.value)} required /></label>
         <label className="checkbox-label"><span>Accumulation Enabled</span><input type="checkbox" checked={sipEnabled} onChange={(event) => setSipEnabled(event.target.checked)} /></label>
-        <div className="actions"><button type="submit" className="button primary" disabled={saving}>{saving ? 'Saving…' : 'Save Symbol SIP'}</button></div>
+        <div className="actions"><button type="submit" className="button primary" disabled={saving}>{saving ? 'Saving…' : editingSymbol ? 'Update Symbol SIP' : 'Save Symbol SIP'}</button>{editingSymbol && <button type="button" className="button secondary" disabled={saving} onClick={cancelEditSymbol}>Cancel Edit</button>}</div>
       </form>
-      <div className="table-wrap" style={{ marginTop: 16 }}><table><thead><tr><th>Symbol</th><th>Method</th><th>Value</th><th>Enabled</th></tr></thead>
-        <tbody>{configuredSymbols.map((item) => <tr key={item.symbol}><td><strong>{item.symbol}</strong></td><td>{item.mode}</td><td>{numberCell(item.value)}</td><td>{item.enabled ? 'Yes' : 'No'}</td></tr>)}
-        {!configuredSymbols.length && <tr><td colSpan="4" className="empty-cell">No symbol SIP configurations saved.</td></tr>}</tbody></table></div>
+      <div className="table-wrap" style={{ marginTop: 16 }}><table><thead><tr><th>Symbol</th><th>Method</th><th>Value</th><th>Enabled</th><th>Actions</th></tr></thead>
+        <tbody>{configuredSymbols.map((item) => <tr key={item.symbol}><td><strong>{item.symbol}</strong></td><td>{item.mode}</td><td>{numberCell(item.value)}</td><td>{item.enabled ? 'Yes' : 'No'}</td><td><button type="button" className="button secondary" disabled={saving} onClick={() => editSymbol(item)}>Edit</button> <button type="button" className="button danger" disabled={saving} onClick={() => deleteSymbol(item)}>Delete</button></td></tr>)}
+        {!configuredSymbols.length && <tr><td colSpan="5" className="empty-cell">No symbol SIP configurations saved.</td></tr>}</tbody></table></div>
     </section>}
   </main>;
 }
