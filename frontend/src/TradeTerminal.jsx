@@ -214,7 +214,7 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
   const [editTarget, setEditTarget] = useState('');
   const [editSaving, setEditSaving] = useState(false);
   const [detailsTrade, setDetailsTrade] = useState(null);
-  const [sortConfig, setSortConfig] = useState({ key: 'display_pnl', direction: 'desc' });
+  const [sortConfig, setSortConfig] = useState(null);
   const [columnPreset, setColumnPreset] = useState('Basic');
   const [durationNow, setDurationNow] = useState(() => Date.now());
   const [closeOrderType, setCloseOrderType] = useState('MARKET');
@@ -580,23 +580,26 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
     'target', 'average_exit_price', 'exit_price', 'display_pnl', 'capital_used', 'duration',
     'created_at', 'updated_at',
   ]);
-  const displayedTrades = visibleTrades.map((trade) => ({ ...trade, display_pnl: calculateTradePnl(trade) })).sort((a, b) => {
-    const left = getTradeSortValue(a, sortConfig.key);
-    const right = getTradeSortValue(b, sortConfig.key);
-    let comparison;
-    if (numericSortKeys.has(sortConfig.key)) {
-      const leftNumber = left === null || left === undefined || left === '' ? Number.NEGATIVE_INFINITY : (
-        typeof left === 'number' ? left : new Date(left).getTime()
-      );
-      const rightNumber = right === null || right === undefined || right === '' ? Number.NEGATIVE_INFINITY : (
-        typeof right === 'number' ? right : new Date(right).getTime()
-      );
-      comparison = leftNumber - rightNumber;
-    } else {
-      comparison = String(left ?? '').localeCompare(String(right ?? ''), undefined, { numeric: true, sensitivity: 'base' });
-    }
-    return sortConfig.direction === 'asc' ? comparison : -comparison;
-  });
+  const displayedTrades = visibleTrades.map((trade) => ({ ...trade, display_pnl: calculateTradePnl(trade) }));
+  if (sortConfig) {
+    displayedTrades.sort((a, b) => {
+      const left = getTradeSortValue(a, sortConfig.key);
+      const right = getTradeSortValue(b, sortConfig.key);
+      let comparison;
+      if (numericSortKeys.has(sortConfig.key)) {
+        const leftNumber = left === null || left === undefined || left === '' ? Number.NEGATIVE_INFINITY : (
+          typeof left === 'number' ? left : new Date(left).getTime()
+        );
+        const rightNumber = right === null || right === undefined || right === '' ? Number.NEGATIVE_INFINITY : (
+          typeof right === 'number' ? right : new Date(right).getTime()
+        );
+        comparison = leftNumber - rightNumber;
+      } else {
+        comparison = String(left ?? '').localeCompare(String(right ?? ''), undefined, { numeric: true, sensitivity: 'base' });
+      }
+      return sortConfig.direction === 'asc' ? comparison : -comparison;
+    });
+  }
   const toggleSort = (key) => setSortConfig((current) => ({ key, direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc' }));
   const exportVisibleTrades = () => {
     const columns = [
