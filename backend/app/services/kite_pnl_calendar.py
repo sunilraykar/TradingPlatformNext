@@ -46,6 +46,10 @@ def _merge_daily_rows(snapshot_rows: list[dict], terminal_rows: list[dict]) -> l
 
     for row in terminal_rows:
         key = date_key(row)
+        # The live Kite positions snapshot is authoritative for a date it
+        # captured. Terminal history fills dates absent from that snapshot.
+        if key in merged:
+            continue
         merged[key] = {
             "date": key,
             "gross_realized_pnl": float(row.get("gross_realized_pnl") or 0),
