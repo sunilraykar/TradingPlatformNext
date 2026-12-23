@@ -453,7 +453,7 @@ def create_trade(payload: dict[str, Any]) -> dict[str, Any]:
         for existing in _cache.values():
             if (
                 existing.get("idempotency_key") == idempotency_key
-                and (_is_active(existing) or requested_source == "SWING")
+                and (_is_active(existing) or (requested_source == "SWING" and idempotency_key.startswith("SWING:")))
             ):
                 return dict(existing)
     now = _now()
