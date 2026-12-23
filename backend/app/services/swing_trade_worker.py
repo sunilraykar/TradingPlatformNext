@@ -523,16 +523,6 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
     from app.services import live_market_data, trade_terminal
 
     settings = _read_swing_settings()
-    if not _as_bool(settings.get("swingAutoTradingEnabled", False)):
-        for side in ("bullish", "bearish"):
-            for row in snapshot.get(side) or []:
-                _set_execution_decision(row.get("symbol"), side, "SKIPPED", "Swing Auto Trading is disabled in settings.")
-        return
-    if str(settings.get("swingExecutionMode") or "PAPER").upper() != "PAPER":
-        for side in ("bullish", "bearish"):
-            for row in snapshot.get(side) or []:
-                _set_execution_decision(row.get("symbol"), side, "SKIPPED", "Execution is fail-closed: Swing currently supports PAPER mode only.")
-        return
     if snapshot.get("stale") or not snapshot.get("updated_at"):
         for side in ("bullish", "bearish"):
             for row in snapshot.get(side) or []:
@@ -554,6 +544,16 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
         return
     episode_ids = sync_trigger_episodes(snapshot)
 
+    if not _as_bool(settings.get("swingAutoTradingEnabled", False)):
+        for side in ("bullish", "bearish"):
+            for row in snapshot.get(side) or []:
+                _set_execution_decision(row.get("symbol"), side, "SKIPPED", "Swing Auto Trading is disabled in settings.")
+        return
+    if str(settings.get("swingExecutionMode") or "PAPER").upper() != "PAPER":
+        for side in ("bullish", "bearish"):
+            for row in snapshot.get(side) or []:
+                _set_execution_decision(row.get("symbol"), side, "SKIPPED", "Execution is fail-closed: Swing currently supports PAPER mode only.")
+        return
     if not _time_allowed(settings):
         for side in ("bullish", "bearish"):
             for row in snapshot.get(side) or []:
