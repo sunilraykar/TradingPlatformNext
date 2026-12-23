@@ -600,7 +600,7 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
       return sortConfig.direction === 'asc' ? comparison : -comparison;
     });
   }
-  const toggleSort = (key) => setSortConfig((current) => ({ key, direction: current.key === key && current.direction === 'asc' ? 'desc' : 'asc' }));
+  const toggleSort = (key) => setSortConfig((current) => ({ key, direction: current?.key === key && current?.direction === 'asc' ? 'desc' : 'asc' }));
   const exportVisibleTrades = () => {
     const columns = [
       ['Trade ID', 'trade_id'], ['Mode', 'execution_mode'], ['Underlying', 'underlying'], ['Instrument', 'instrument_symbol'],
@@ -841,7 +841,7 @@ export default function TradeTerminal({ onUnderlyingSelect, onOpenOptionChain })
       <div className="table-scroll trade-terminal-table-scroll">
         <table className={"kite-data-table trade-terminal-table trade-terminal-table-redesigned trade-terminal-table-" + columnPreset.toLowerCase()}>
           <thead><tr>
-            <th>#</th><th>Symbol</th><th>Strategy</th><th>Direction</th><th>Entry</th><th>LTP</th><th>Target</th><th>SL</th><th>Progress</th><th><button type="button" className="trade-sort-header" onClick={() => toggleSort("display_pnl")}>P&amp;L{sortConfig.key === "display_pnl" ? (sortConfig.direction === "asc" ? " ↑" : " ↓") : ""}</button></th>
+            <th>#</th><th>Symbol</th><th>Strategy</th><th>Direction</th><th>Entry</th><th>LTP</th><th>Target</th><th>SL</th><th>Progress</th><th><button type="button" className="trade-sort-header" onClick={() => toggleSort("display_pnl")}>P&amp;L{sortConfig?.key === "display_pnl" ? (sortConfig.direction === "asc" ? " ↑" : " ↓") : ""}</button></th>
             {columnPreset !== "Basic" && <th>Qty</th>}
             {columnPreset === "Detailed" && <><th>Capital</th><th>Exit price</th><th>Status</th><th>Trailing strategy</th></>}
             <th>Actions</th>
