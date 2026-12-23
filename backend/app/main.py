@@ -223,7 +223,7 @@ async def lifespan(application: FastAPI):
             reset_task, trade_task, instrument_task, auto_exit_task, paper_market_close_task,
             autotrender_worker_task, autotrender_kite_execution_task, autotrender_exit_monitor_task,
             autotrender_snapshot_task, telegram_dispatch_task,
-            notification_schedule_task, kite_trade_notification_task, portfolio_snapshot_task,
+            notification_schedule_task, kite_trade_notification_task, portfolio_snapshot_task, pnl_calendar_task,
             apiplatform_symbol_master_task, idaddy_blast_refresh_task, swing_trade_worker_task,
             swing_accumulation_task,
             swing_cash_oi_task, swing_futures_oi_task,
