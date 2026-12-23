@@ -160,6 +160,7 @@ async def lifespan(application: FastAPI):
 
     ensure_notification_schema()
     swing_accumulation.ensure_schema()
+    swing_trade_worker.ensure_schema()
     autotrender_kite_execution.ensure_schema()
     ensure_live_exit_schema()
     system_alerts.install_system_alert_handler()
