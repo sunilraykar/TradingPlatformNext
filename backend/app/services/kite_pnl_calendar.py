@@ -164,17 +164,29 @@ def get_pnl_calendar(year: int, account_id: str | None = None) -> dict:
             "end_date": f"{year + 1}-01-01",
         }).mappings().all()
 
+    with get_engine().connect() as connection:
+        terminal_rows = connection.execute(text("""
+            SELECT
+                DATE(JSON_UNQUOTE(JSON_EXTRACT(payload, '$.closed_at'))) AS trade_date,
+                SUM(CAST(JSON_UNQUOTE(JSON_EXTRACT(payload, '$.gross_realized_pnl')) AS DECIMAL(18, 2))) AS gross_realized_pnl,
+                COUNT(DISTINCT instrument_symbol) AS realized_instruments,
+                MAX(updated_at) AS captured_at
+            FROM trade_records
+            WHERE status = 'CLOSED'
+              AND JSON_EXTRACT(payload, '$.closed_at') IS NOT NULL
+              AND JSON_EXTRACT(payload, '$.gross_realized_pnl') IS NOT NULL
+              AND YEAR(DATE(JSON_UNQUOTE(JSON_EXTRACT(payload, '$.closed_at')))) = :year
+            GROUP BY DATE(JSON_UNQUOTE(JSON_EXTRACT(payload, '$.closed_at')))
+            ORDER BY trade_date
+        """), {"year": year}).mappings().all()
+
+    daily = _merge_daily_rows(rows, terminal_rows)
     return {
         "year": year,
         "broker": "ZERODHA KITE",
         "basis": "GROSS_REALISED",
-        "daily": [{
-            "date": row["trade_date"].isoformat(),
-            "gross_realized_pnl": float(row["gross_realized_pnl"] or 0),
-            "realized_instruments": int(row["realized_instruments"] or 0),
-            "captured_at": row["captured_at"].isoformat() if row["captured_at"] else None,
-        } for row in rows],
-        "message": None if rows else "No captured daily P&L is available for this year yet.",
+        "daily": daily,
+        "message": None if daily else "No captured daily P&L is available for this year yet.",
     }
 
 
