@@ -1023,3 +1023,10 @@ async function load(){try{const limit=document.getElementById('limit').value;con
 function toggleAuto(){if(timer)clearInterval(timer);timer=null;if(document.getElementById('auto').checked)timer=setInterval(load,5000)}document.body.className='comfortable';load();toggleAuto();
 </script></body></html>"""
     return HTMLResponse(html)
+
+@router.get("/kite/pnl/calendar", tags=["kite"])
+def kite_pnl_calendar(year: int = Query(..., ge=2000, le=2100)) -> dict[str, Any]:
+    """Return the gross realised Kite P&L calendar for the requested year."""
+    from app.services.kite_pnl_calendar import get_pnl_calendar
+
+    return get_pnl_calendar(year)
