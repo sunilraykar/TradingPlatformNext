@@ -239,11 +239,24 @@ async def lifespan(application: FastAPI):
         shutdown_apiplatform()
 
 
+def _allowed_cors_origins(settings) -> set[str]:
+    origins = {
+        origin.strip().rstrip("/")
+        for origin in settings.cors_allowed_origins.split(",")
+        if origin.strip()
+    }
+    if settings.app_public_url:
+        origins.add(settings.app_public_url.rstrip("/"))
+    if settings.app_env.strip().lower() not in {"production", "prod"}:
+        origins.update({"http://localhost:5173", "http://127.0.0.1:5173"})
+    return origins
+
+
 settings = get_settings()
 app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=list({origin.strip().rstrip("/") for origin in settings.cors_allowed_origins.split(",") if origin.strip()} | ({settings.app_public_url.rstrip("/")} if settings.app_public_url else set())),
+    allow_origins=sorted(_allowed_cors_origins(settings)),
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"],
     allow_headers=["Accept", "Content-Type", "Authorization", "X-CSRF-Token"],
@@ -288,13 +301,7 @@ async def application_authentication(request: Request, call_next):
     if not path.startswith("/api/v1/"):
         return await call_next(request)
 
-    allowed_origins = {
-        item.strip().rstrip("/")
-        for item in settings.cors_allowed_origins.split(",")
-        if item.strip()
-    }
-    if settings.app_public_url:
-        allowed_origins.add(settings.app_public_url.rstrip("/"))
+    allowed_origins = _allowed_cors_origins(settings)
     origin = request.headers.get("origin")
     if origin and origin.rstrip("/") not in allowed_origins:
         return JSONResponse(status_code=403, content={"detail": "Request origin is not allowed"})
