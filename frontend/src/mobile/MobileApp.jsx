@@ -77,6 +77,7 @@ function Pnl({ value }) { return <strong className={'mt-pnl ' + (Number(value) <
 
 export default function MobileApp({ user, onSignOut }) {
   const [tab, setTab] = useState('home'), [filter, setFilter] = useState('OPEN');
+  const [tradeNameSort, setTradeNameSort] = useState('NONE');
   const [range, setRange] = useState('TODAY'), [from, setFrom] = useState(today), [to, setTo] = useState(today);
   const [trades, setTrades] = useState([]), [holdings, setHoldings] = useState([]);
   const [kite, setKite] = useState(null), [market, setMarket] = useState(null);
@@ -180,7 +181,16 @@ export default function MobileApp({ user, onSignOut }) {
     catch (e) { setError(e.message); setBusy(false); }
   }
 
-  const list = filter === 'OPEN' ? open : filter === 'CLOSED' ? historical : [...open, ...historical].sort((a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0));
+  const baseList = filter === 'OPEN' ? open : filter === 'CLOSED' ? historical : [...open, ...historical].sort((a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0));
+  const list = useMemo(() => {
+    if (tradeNameSort === 'NONE') return baseList;
+    return [...baseList].sort((a, b) => {
+      const left = String(a.instrument_symbol || a.underlying || '').trim();
+      const right = String(b.instrument_symbol || b.underlying || '').trim();
+      const comparison = left.localeCompare(right, undefined, { numeric: true, sensitivity: 'base' });
+      return tradeNameSort === 'NAME_DESC' ? -comparison : comparison;
+    });
+  }, [baseList, tradeNameSort]);
   const nav = <nav className="mt-bottom-nav">{[['home','Home'],['trades','Active Trades'],['holdings','Holdings'],['settings','Settings']].map(([id,label]) => <button key={id} className={tab === id ? 'active' : ''} onClick={() => { setTab(id); setDetail(null); }}><Icon name={id}/><span>{label}</span></button>)}</nav>;
 
   function tradeCard(t, isClosed) {
@@ -236,6 +246,7 @@ export default function MobileApp({ user, onSignOut }) {
       {tab === 'trades' && <>
         <div className="mt-page-title"><div><h1>Active Trades</h1><p>Monitor and manage existing trades</p></div></div>
         <div className="mt-segments">{[['OPEN','Open (' + open.length + ')'],['CLOSED','Closed'],['ALL','All']].map(([id,label]) => <button key={id} className={filter === id ? 'selected' : ''} onClick={() => setFilter(id)}>{label}</button>)}</div>
+        <div className="mt-sort-row"><label htmlFor="mt-trade-name-sort">Sort by name</label><select id="mt-trade-name-sort" value={tradeNameSort} onChange={(e) => setTradeNameSort(e.target.value)}><option value="NONE">Default order</option><option value="NAME_ASC">Name A–Z</option><option value="NAME_DESC">Name Z–A</option></select></div>
         {filter !== 'OPEN' && <section className="mt-history-tools"><div className="mt-ranges">{[['TODAY','Today'],['YESTERDAY','Yesterday'],['7D','Last 7 Days'],['CUSTOM','Custom']].map(([id,label]) => <button key={id} className={range === id ? 'selected' : ''} onClick={() => setRange(id)}>{label}</button>)}</div>
           {range === 'CUSTOM' && <div className="mt-date-range"><label>From<input type="date" value={from} onChange={(e) => setFrom(e.target.value)}/></label><label>To<input type="date" value={to} onChange={(e) => setTo(e.target.value)}/></label></div>}
           <div className="mt-history-summary"><span>{historical.length} Closed Trades</span><b>Net P&amp;L <Pnl value={netHistorical}/></b></div></section>}
