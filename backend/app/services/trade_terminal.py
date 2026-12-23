@@ -189,21 +189,41 @@ def _persist(trade: dict[str, Any], event_type: str, event_payload: dict[str, An
     event_version = int(trade["version"])
     try:
         with get_engine().begin() as conn:
-            conn.execute(text("""
-                INSERT INTO trade_records
-                  (trade_id, idempotency_key, execution_mode, source, strategy, underlying, instrument_symbol,
-                   status, version, is_dirty, payload, created_at, updated_at, persisted_at)
-                VALUES
-                  (:trade_id, :idempotency_key, :execution_mode, :source, :strategy, :underlying, :instrument_symbol,
-                   :status, :version, FALSE, CAST(:payload AS JSON), :created_at, :updated_at, CURRENT_TIMESTAMP(6))
-                ON DUPLICATE KEY UPDATE
-                  idempotency_key=COALESCE(idempotency_key, VALUES(idempotency_key)),
-                  execution_mode=VALUES(execution_mode), source=VALUES(source),
-                  strategy=VALUES(strategy), underlying=VALUES(underlying),
-                  instrument_symbol=VALUES(instrument_symbol), status=VALUES(status),
-                  version=VALUES(version), is_dirty=FALSE, payload=VALUES(payload),
-                  updated_at=VALUES(updated_at), persisted_at=CURRENT_TIMESTAMP(6)
-            """), row)
+            existing_by_id = conn.execute(text("""
+                SELECT idempotency_key FROM trade_records
+                WHERE trade_id = :trade_id FOR UPDATE
+            """), {"trade_id": row["trade_id"]}).first()
+            if existing_by_id:
+                stored_key = existing_by_id[0]
+                if stored_key and row["idempotency_key"] and stored_key != row["idempotency_key"]:
+                    raise RuntimeError("Trade ID is already associated with a different idempotency key")
+                conn.execute(text("""
+                    UPDATE trade_records SET
+                        idempotency_key=COALESCE(idempotency_key, :idempotency_key),
+                        execution_mode=:execution_mode, source=:source, strategy=:strategy,
+                        underlying=:underlying, instrument_symbol=:instrument_symbol,
+                        status=:status, version=:version, is_dirty=FALSE,
+                        payload=CAST(:payload AS JSON), updated_at=:updated_at,
+                        persisted_at=CURRENT_TIMESTAMP(6)
+                    WHERE trade_id=:trade_id
+                """), row)
+            else:
+                owner = conn.execute(text("""
+                    SELECT trade_id FROM trade_records
+                    WHERE idempotency_key = :idempotency_key FOR UPDATE
+                """), {"idempotency_key": row["idempotency_key"]}).first() if row["idempotency_key"] else None
+                if owner and str(owner[0]) != str(row["trade_id"]):
+                    raise RuntimeError(
+                        f"Idempotency key is already owned by trade {owner[0]}"
+                    )
+                conn.execute(text("""
+                    INSERT INTO trade_records
+                      (trade_id, idempotency_key, execution_mode, source, strategy, underlying, instrument_symbol,
+                       status, version, is_dirty, payload, created_at, updated_at, persisted_at)
+                    VALUES
+                      (:trade_id, :idempotency_key, :execution_mode, :source, :strategy, :underlying, :instrument_symbol,
+                       :status, :version, FALSE, CAST(:payload AS JSON), :created_at, :updated_at, CURRENT_TIMESTAMP(6))
+                """), row)
             conn.execute(text("""
                 INSERT INTO trade_lifecycle_events
                   (event_id, trade_id, event_type, event_version, event_at, payload)
@@ -314,7 +334,7 @@ def _persist(trade: dict[str, Any], event_type: str, event_payload: dict[str, An
         with _lock:
             _dirty.discard(trade["trade_id"])
             _persistence_error = None
-    except SQLAlchemyError as exc:
+    except (SQLAlchemyError, RuntimeError) as exc:
         with _lock:
             _dirty.add(trade["trade_id"])
             _persistence_error = str(exc)
