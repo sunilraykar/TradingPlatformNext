@@ -26,3 +26,6 @@
 .mt-exit-pending{font-size:10px;color:#77cfff;padding:5px 2px}
 
 .mt-quote-state{display:block;margin-top:7px;color:var(--m-muted);font-size:10px;letter-spacing:.1px}
+
+
+.mt-sort-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 12px;padding:9px 11px;background:var(--m-panel);border:1px solid var(--m-line);border-radius:9px}.mt-sort-row label{font-size:11px;color:var(--m-muted)}.mt-sort-row select{min-width:132px;max-width:58%;padding:8px 10px;background:#0a1521;border:1px solid #34495e;border-radius:7px;color:#e7f0fa;font-size:11px}
