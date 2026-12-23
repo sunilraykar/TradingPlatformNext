@@ -8,6 +8,7 @@ import logging
 import math
 import threading
 import time
+import uuid
 from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -36,6 +37,77 @@ _cache: dict[str, Any] = {
     "evaluation_counts": {"bullish": 0, "bearish": 0, "incomplete_data": 0},
 }
 
+
+
+def ensure_schema() -> None:
+    """Create durable Swing trigger episode state."""
+    with get_engine().begin() as connection:
+        connection.execute(text("""
+            CREATE TABLE IF NOT EXISTS swing_trigger_episodes (
+                symbol VARCHAR(64) NOT NULL,
+                side VARCHAR(16) NOT NULL,
+                episode_id CHAR(36) NOT NULL,
+                is_active BOOLEAN NOT NULL DEFAULT TRUE,
+                updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+                    ON UPDATE CURRENT_TIMESTAMP(6),
+                PRIMARY KEY (symbol, side),
+                UNIQUE KEY uq_swing_trigger_episode_id (episode_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        """))
+
+
+def _triggered(row: dict[str, Any], side: str) -> bool:
+    boundary_raw = row.get("S_OI_Reversal" if side == "bullish" else "R_OI_Reversal")
+    boundary = _number(boundary_raw)
+    cmp_value = _number(row.get("Price-S"))
+    boundary_signal = str(boundary_raw or "").strip().upper()
+    immediate = boundary_signal == ("BREAK DOWN" if side == "bullish" else "BREAK OUT")
+    crossed = cmp_value is not None and boundary is not None and (
+        cmp_value <= boundary if side == "bullish" else cmp_value >= boundary
+    )
+    return bool(cmp_value is not None and (immediate or crossed))
+
+
+def sync_trigger_episodes(snapshot: dict[str, Any]) -> dict[tuple[str, str], str]:
+    """Persist active/reset states and return stable IDs for current trigger episodes."""
+    current: dict[tuple[str, str], str] = {}
+    for side in ("bullish", "bearish"):
+        for row in snapshot.get(side) or []:
+            symbol = str(row.get("symbol") or "").strip().upper()
+            if symbol and _triggered(row, side):
+                current[(symbol, side)] = ""
+    with get_engine().begin() as connection:
+        active_rows = connection.execute(text("""
+            SELECT symbol, side FROM swing_trigger_episodes WHERE is_active=TRUE FOR UPDATE
+        """)).mappings().all()
+        for old in active_rows:
+            key = (str(old["symbol"]).upper(), str(old["side"]).lower())
+            if key not in current:
+                connection.execute(text("""
+                    UPDATE swing_trigger_episodes SET is_active=FALSE
+                    WHERE symbol=:symbol AND side=:side
+                """), {"symbol": old["symbol"], "side": old["side"]})
+        for (symbol, side) in current:
+            existing = connection.execute(text("""
+                SELECT episode_id, is_active FROM swing_trigger_episodes
+                WHERE symbol=:symbol AND side=:side FOR UPDATE
+            """), {"symbol": symbol, "side": side}).first()
+            if existing and bool(existing[1]):
+                episode_id = str(existing[0])
+            else:
+                episode_id = str(uuid.uuid4())
+                if existing:
+                    connection.execute(text("""
+                        UPDATE swing_trigger_episodes SET episode_id=:episode_id, is_active=TRUE
+                        WHERE symbol=:symbol AND side=:side
+                    """), {"episode_id": episode_id, "symbol": symbol, "side": side})
+                else:
+                    connection.execute(text("""
+                        INSERT INTO swing_trigger_episodes (symbol, side, episode_id, is_active)
+                        VALUES (:symbol, :side, :episode_id, TRUE)
+                    """), {"symbol": symbol, "side": side, "episode_id": episode_id})
+            current[(symbol, side)] = episode_id
+    return current
 
 def _star(value: Any) -> int | None:
     try:
@@ -480,6 +552,8 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
             for row in snapshot.get(side) or []:
                 _set_execution_decision(row.get("symbol"), side, "SKIPPED", "Swing snapshot timestamp is invalid.")
         return
+    episode_ids = sync_trigger_episodes(snapshot)
+
     if not _time_allowed(settings):
         for side in ("bullish", "bearish"):
             for row in snapshot.get(side) or []:
@@ -668,8 +742,13 @@ def _execute_paper_entries(snapshot: dict[str, Any]) -> None:
                                    settings.get("swingStopLossUnit", "PERCENTAGE"), is_target=(direction == "SELL"))
                 target = _risk_price(option_ltp, settings.get("swingTarget", 15),
                                      settings.get("swingTargetUnit", "PERCENTAGE"), is_target=(direction == "BUY"))
-            idempotency = str(token)
+            episode_id = episode_ids.get((symbol, side))
+            if not episode_id:
+                _set_execution_decision(symbol, side, "SKIPPED", "Trigger episode state is unavailable; refusing duplicate-prone entry.")
+                continue
+            idempotency = "SWING:" + episode_id
             signal_snapshot = {
+                "trigger_episode_id": episode_id,
                 "side": side.upper(), "underlying_cmp": cmp_value, "trigger_level": boundary,
                 "opposite_level": target_level, "provider_status": row.get("S_OI_Status" if side == "bullish" else "R_OI_Status"),
                 "star_rating": row.get("S_OI_BullishStarRating" if side == "bullish" else "R_OI_BearishStarRating"),
