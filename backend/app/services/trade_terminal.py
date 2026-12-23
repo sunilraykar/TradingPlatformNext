@@ -448,11 +448,12 @@ def create_trade(payload: dict[str, Any]) -> dict[str, Any]:
     except SQLAlchemyError:
         logger.exception("Unable to read target/stop-loss settings; refusing to create trade without a strategy snapshot")
         raise RuntimeError("Unable to read Target & Stop Loss Strategy from Settings; trade was not created")
+    requested_source = str(payload.get("source") or "MANUAL").strip().upper()
     with _lock:
         for existing in _cache.values():
             if (
                 existing.get("idempotency_key") == idempotency_key
-                and _is_active(existing)
+                and (_is_active(existing) or requested_source == "SWING")
             ):
                 return dict(existing)
     now = _now()
