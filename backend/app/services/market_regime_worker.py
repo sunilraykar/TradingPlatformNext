@@ -6,9 +6,10 @@ create a second login/session and does not place or manage trades.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import math
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from statistics import median
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -53,6 +54,7 @@ def ensure_schema() -> None:
                 resistance_oi BIGINT NULL,
                 put_oi_total BIGINT NOT NULL DEFAULT 0,
                 call_oi_total BIGINT NOT NULL DEFAULT 0,
+                window_strikes INT NOT NULL DEFAULT 11,
                 analysis JSON NOT NULL,
                 KEY idx_market_regime_symbol_time (symbol, observed_at),
                 KEY idx_market_regime_observed_at (observed_at)
@@ -60,7 +62,7 @@ def ensure_schema() -> None:
         """))
 
 
-def _resolve_option_metadata(symbol: str) -> tuple[str, int, datetime.date] | None:
+def _resolve_option_metadata(symbol: str) -> tuple[str, int, date] | None:
     exchange = "BFO" if symbol in {"SENSEX", "BANKEX"} else "NFO"
     today = datetime.now(IST).date()
     with get_engine().connect() as connection:
@@ -76,8 +78,7 @@ def _resolve_option_metadata(symbol: str) -> tuple[str, int, datetime.date] | No
         return None
     expiry_date = row["expiry"]
     expiry_text = expiry_date.strftime("%d-%m-%Y") if hasattr(expiry_date, "strftime") else str(expiry_date)
-    if not hasattr(expiry_date, "year"):
-        from datetime import date
+    if not isinstance(expiry_date, date):
         expiry_date = date.fromisoformat(str(expiry_date)[:10])
     return expiry_text, max(1, int(row["lot_size"] or 1)), expiry_date
 
@@ -135,6 +136,7 @@ def _chain_metrics(payload: dict[str, Any]) -> dict[str, Any] | None:
         "put_oi_total": int(put_total),
         "call_oi_total": int(call_total),
         "chain_rows": len(clean),
+        "window_strikes": len(window),
         "atm_strike": clean[atm_index]["strike"],
     }
 
@@ -191,10 +193,10 @@ def _analyze_history(history: list[dict[str, Any]]) -> dict[str, Any]:
     )
     support_oi = _num(latest.get("support_oi")) or 0
     resistance_oi = _num(latest.get("resistance_oi")) or 0
-    put_values = [_num(item.get("put_oi_total")) or 0 for item in rows]
-    call_values = [_num(item.get("call_oi_total")) or 0 for item in rows]
-    support_strength = support_oi / max(1.0, median([v for v in put_values if v > 0] or [1]))
-    resistance_strength = resistance_oi / max(1.0, median([v for v in call_values if v > 0] or [1]))
+    window_strikes = max(1.0, _num(latest.get("window_strikes")) or 11.0)
+    # Compare each dominant wall with average OI per strike in the same ATM window.
+    support_strength = support_oi / max(1.0, put_total / window_strikes)
+    resistance_strength = resistance_oi / max(1.0, call_total / window_strikes)
     strength_score = (10 if support_strength >= 1.25 else 0) + (10 if resistance_strength >= 1.25 else 0)
     score = min(100, range_score + stability_score + balance_score + strength_score)
 
@@ -268,15 +270,15 @@ def capture_symbol(symbol: str) -> dict[str, Any]:
         connection.execute(text("""
             INSERT INTO market_regime_snapshots
                 (symbol, expiry, observed_at, spot_price, support_strike, resistance_strike,
-                 support_oi, resistance_oi, put_oi_total, call_oi_total, analysis)
+                 support_oi, resistance_oi, put_oi_total, call_oi_total, window_strikes, analysis)
             VALUES
                 (:symbol, :expiry, :observed_at, :spot_price, :support_strike, :resistance_strike,
-                 :support_oi, :resistance_oi, :put_oi_total, :call_oi_total, '{}')
+                 :support_oi, :resistance_oi, :put_oi_total, :call_oi_total, :window_strikes, '{}')
         """), {"symbol": symbol, "expiry": expiry_date, "observed_at": observed_db, **metrics})
         connection.commit()
         history_rows = connection.execute(text("""
             SELECT observed_at, spot_price, support_strike, resistance_strike,
-                   support_oi, resistance_oi, put_oi_total, call_oi_total
+                   support_oi, resistance_oi, put_oi_total, call_oi_total, window_strikes
             FROM market_regime_snapshots
             WHERE symbol = :symbol AND observed_at >= :cutoff
             ORDER BY observed_at ASC
@@ -291,6 +293,7 @@ def capture_symbol(symbol: str) -> dict[str, Any]:
         "observed_at": observed.isoformat(),
         "support_oi": metrics["support_oi"],
         "resistance_oi": metrics["resistance_oi"],
+        "window_strikes": metrics["window_strikes"],
         "chain_rows": metrics["chain_rows"],
     })
     with get_engine().begin() as connection:
@@ -298,7 +301,7 @@ def capture_symbol(symbol: str) -> dict[str, Any]:
             UPDATE market_regime_snapshots
             SET analysis = :analysis
             WHERE symbol = :symbol AND observed_at = :observed_at
-        """), {"analysis": __import__("json").dumps(analysis), "symbol": symbol, "observed_at": observed_db})
+        """), {"analysis": json.dumps(analysis), "symbol": symbol, "observed_at": observed_db})
         # Retain two weeks of intraday observations.
         connection.execute(text("""
             DELETE FROM market_regime_snapshots
@@ -324,7 +327,6 @@ def get_latest(symbol: str | None = None) -> dict[str, Any]:
                 ) latest ON latest.symbol = s.symbol AND latest.latest_at = s.observed_at
                 ORDER BY s.symbol
             """)).mappings().all()
-    import json
     results = []
     for row in rows:
         try:
