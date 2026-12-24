@@ -13,6 +13,7 @@ from app.api.apiplatform_auth import router as apiplatform_auth_router
 from app.api.apiplatform_blast import router as apiplatform_blast_router
 from app.api.apiplatform_blast import run_idaddy_blast_refresh_scheduler
 from app.api.apiplatform_option_chain import router as apiplatform_option_chain_router
+from app.api.market_regime import router as market_regime_router
 from app.api.apiplatform_swing import router as apiplatform_swing_router
 from app.api.auth import router as auth_router
 from app.api.autotrender_auth import router as autotrender_auth_router
@@ -44,6 +45,7 @@ from app.services import (
     autotrender_paper_trade_worker,
     kite_trade_notifications,
     live_market_data,
+    market_regime_worker,
     notification_scheduler,
     paper_option_market_close,
     swing_accumulation,
@@ -167,6 +169,7 @@ async def lifespan(application: FastAPI):
     system_alerts.install_system_alert_handler()
     ensure_portfolio_snapshot_schema()
     ensure_pnl_calendar_schema()
+    market_regime_worker.ensure_schema()
     # Restore a valid persisted APIPLATFORM JWT without starting another login.
     apiplatform_client = configure_apiplatform()
     application.state.apiplatform_auth = apiplatform_client.auth
@@ -218,6 +221,7 @@ async def lifespan(application: FastAPI):
     swing_accumulation_task = asyncio.create_task(swing_accumulation.run_scheduler())
     swing_cash_oi_task = asyncio.create_task(swing_cash_oi_worker.run_scheduler())
     swing_futures_oi_task = asyncio.create_task(swing_futures_oi_worker.run_scheduler())
+    market_regime_task = asyncio.create_task(market_regime_worker.run_scheduler())
     try:
         yield
     finally:
@@ -229,7 +233,7 @@ async def lifespan(application: FastAPI):
             notification_schedule_task, kite_trade_notification_task, portfolio_snapshot_task, pnl_calendar_task,
             apiplatform_symbol_master_task, idaddy_blast_refresh_task, swing_trade_worker_task,
             swing_accumulation_task,
-            swing_cash_oi_task, swing_futures_oi_task,
+            swing_cash_oi_task, swing_futures_oi_task, market_regime_task,
         )
         for task in tasks:
             task.cancel()
@@ -269,6 +273,7 @@ app.include_router(autotrender_auth_router, prefix="/api/v1")
 app.include_router(apiplatform_auth_router, prefix="/api/v1")
 app.include_router(apiplatform_blast_router, prefix="/api/v1")
 app.include_router(apiplatform_option_chain_router, prefix="/api/v1")
+app.include_router(market_regime_router, prefix="/api/v1")
 app.include_router(apiplatform_swing_router, prefix="/api/v1")
 app.include_router(autotrender_market_data_router, prefix="/api/v1")
 app.include_router(subscription_test_router, prefix="/api/v1")
